@@ -41,6 +41,56 @@ func (s *Service) CreateStop(ctx *gin.Context) {
 	ctx.JSON(http.StatusCreated, gin.H{"msg": "Stop Created successfully."})
 }
 
+func (s *Service) EditStop(ctx *gin.Context) {
+	uid := ctx.GetString("userID")
+	purpose := ctx.GetString("purpose")
+	admin := ctx.GetBool("admin")
+	if err := s.VerifyAdminAuth(uid, purpose, admin); err != nil {
+		cm := err.(*core.CustomError)
+		ctx.JSON(cm.Code, gin.H{"msg": cm.Message})
+		return
+	}
+
+	var payload schemas.EditStop
+	if err := ctx.BindJSON(&payload); err != nil {
+		ctx.JSON(http.StatusUnprocessableEntity, gin.H{"msg": "Failed to parse payload"})
+		return
+	}
+
+	if err := s.DB.EditStop(payload.StopID, payload.Name, payload.Longitude, payload.Latitude); err != nil {
+		cm := err.(*core.CustomError)
+		ctx.JSON(cm.Code, gin.H{"msg": cm.Message})
+		return
+	}
+
+	ctx.JSON(http.StatusAccepted, gin.H{"msg": "Stop Updated successfully."})
+}
+
+func (s *Service) DeleteStop(ctx *gin.Context) {
+	uid := ctx.GetString("userID")
+	purpose := ctx.GetString("purpose")
+	admin := ctx.GetBool("admin")
+	if err := s.VerifyAdminAuth(uid, purpose, admin); err != nil {
+		cm := err.(*core.CustomError)
+		ctx.JSON(cm.Code, gin.H{"msg": cm.Message})
+		return
+	}
+
+	var payload schemas.UpdateStop
+	if err := ctx.BindJSON(&payload); err != nil {
+		ctx.JSON(http.StatusUnprocessableEntity, gin.H{"msg": "Failed to parse payload"})
+		return
+	}
+
+	if err := s.DB.DeleteStop(payload.StopID); err != nil {
+		cm := err.(*core.CustomError)
+		ctx.JSON(cm.Code, gin.H{"msg": cm.Message})
+		return
+	}
+
+	ctx.JSON(http.StatusOK, gin.H{"msg": "Stop Deleted successfully."})
+}
+
 func (s *Service) CreateRoute(ctx *gin.Context) {
 	uid := ctx.GetString("userID")
 	purpose := ctx.GetString("purpose")
@@ -73,4 +123,59 @@ func (s *Service) CreateRoute(ctx *gin.Context) {
 	}
 
 	ctx.JSON(http.StatusCreated, gin.H{"msg": "Route Created successfully."})
+}
+
+func (s *Service) EditRoute(ctx *gin.Context) {
+	uid := ctx.GetString("userID")
+	purpose := ctx.GetString("purpose")
+	admin := ctx.GetBool("admin")
+	if err := s.VerifyAdminAuth(uid, purpose, admin); err != nil {
+		cm := err.(*core.CustomError)
+		ctx.JSON(cm.Code, gin.H{"msg": cm.Message})
+		return
+	}
+
+	var payload schemas.EditRoute
+	if err := ctx.BindJSON(&payload); err != nil {
+		ctx.JSON(http.StatusUnprocessableEntity, gin.H{"msg": "Failed to parse payload"})
+		return
+	}
+
+	if len(payload.Stops) == 0 {
+		ctx.JSON(http.StatusBadRequest, gin.H{"msg": "A route must contain at least one stop."})
+		return
+	}
+
+	if err := s.DB.EditRoute(payload.RouteID, payload.Name, payload.Stops); err != nil {
+		cm := err.(*core.CustomError)
+		ctx.JSON(cm.Code, gin.H{"msg": cm.Message})
+		return
+	}
+
+	ctx.JSON(http.StatusAccepted, gin.H{"msg": "Route Updated successfully."})
+}
+
+func (s *Service) DeleteRoute(ctx *gin.Context) {
+	uid := ctx.GetString("userID")
+	purpose := ctx.GetString("purpose")
+	admin := ctx.GetBool("admin")
+	if err := s.VerifyAdminAuth(uid, purpose, admin); err != nil {
+		cm := err.(*core.CustomError)
+		ctx.JSON(cm.Code, gin.H{"msg": cm.Message})
+		return
+	}
+
+	var payload schemas.UpdateRoute
+	if err := ctx.BindJSON(&payload); err != nil {
+		ctx.JSON(http.StatusUnprocessableEntity, gin.H{"msg": "Failed to parse payload"})
+		return
+	}
+
+	if err := s.DB.DeleteRoute(payload.RouteID); err != nil {
+		cm := err.(*core.CustomError)
+		ctx.JSON(cm.Code, gin.H{"msg": cm.Message})
+		return
+	}
+
+	ctx.JSON(http.StatusOK, gin.H{"msg": "Route Deleted successfully."})
 }

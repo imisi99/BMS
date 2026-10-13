@@ -18,15 +18,29 @@ type User struct {
 	Notifications bool
 
 	// Relatons
-	Routes []*Route `gorm:"many2many:user_routes"`
-	Stops  []*Stop  `gorm:"many2many:user_stops"`
+	Routes []*Route    `gorm:"many2many:user_routes"`
+	Stops  []*Stop     `gorm:"many2many:user_stops"`
+	Inbox  []*Messages `gorm:"foreignKey:UserID"`
+}
+
+type Messages struct {
+	GormModel
+	UserID string
+	Msg    string `gorm:"not null"`
+	User   *User  `gorm:"foreignKey:UserID;constraint:OnUpdate:CASCADE,OnDelete:CASCADE"`
+}
+
+func (m *Messages) BeforeCreate(tx *gorm.DB) (err error) {
+	if m.ID == "" {
+		m.ID = uuid.NewString()
+	}
+	return err
 }
 
 func (u *User) BeforeCreate(tx *gorm.DB) (err error) {
 	if u.ID == "" {
 		u.ID = uuid.NewString()
 	}
-
 	return err
 }
 

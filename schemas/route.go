@@ -18,3 +18,11 @@ type UpdateRoute struct {
 type UpdateStop struct {
 	StopID string `json:"stopid" binding:"required"`
 }
+type EditStop struct {
+	CreateStop
+	UpdateStop
+}
+type EditRoute struct {
+	UpdateRoute
+	CreateRoute
+}

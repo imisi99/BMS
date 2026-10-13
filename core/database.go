@@ -15,7 +15,11 @@ type DB interface {
 	VerifyUser(user *model.User, username string) error
 	FetchUser(uid string, user *model.User) error
 	AddStop(stop *model.Stop) error
+	EditStop(sid, name string, long, lat float64) error
+	DeleteStop(sid string) error
 	AddRoute(route *model.Route, stops []string) error
+	EditRoute(rid, name string, stops []string) error
+	DeleteRoute(rid string) error
 	GetRoutes(uid string, user *model.User) error
 	GetStops(uid string, user *model.User) error
 	FetchRoute(rid string, route *model.Route) error
@@ -71,6 +75,30 @@ func (db *GormDB) AddStop(stop *model.Stop) error {
 	return nil
 }
 
+func (db *GormDB) EditStop(sid, name string, long, lat float64) error {
+	if res := db.DB.Model(&model.Stop{}).Where("id = ?", sid).Updates(map[string]any{
+		"latitude": lat, "longitude": long, "name": name,
+	}); res.RowsAffected == 0 || res.Error != nil {
+		if res.RowsAffected == 0 {
+			return &CustomError{Code: http.StatusNotFound, Message: "Stop not found."}
+		}
+		log.Println("[GormDB] Failed to update stop -> ", res.Error.Error())
+		return &CustomError{Code: http.StatusInternalServerError, Message: "server error."}
+	}
+	return nil
+}
+
+func (db *GormDB) DeleteStop(sid string) error {
+	if err := db.DB.Delete(&model.Stop{GormModel: model.GormModel{ID: sid}}).Error; err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return &CustomError{Code: http.StatusNotFound, Message: "Stop not found."}
+		}
+		log.Println("[GormDB] Failed to delete stop -> ", err.Error())
+		return &CustomError{Code: http.StatusInternalServerError, Message: "server error."}
+	}
+	return nil
+}
+
 func (db *GormDB) AddRoute(route *model.Route, stops []string) error {
 	if err := db.DB.Transaction(func(tx *gorm.DB) error {
 		if err := tx.Omit("Stops").Create(route).Error; err != nil {
@@ -97,6 +125,55 @@ func (db *GormDB) AddRoute(route *model.Route, stops []string) error {
 		log.Println("[GormDB] Failed to create route -> ", err.Error())
 		return &CustomError{Code: http.StatusInternalServerError, Message: "Failed to create new route."}
 
+	}
+	return nil
+}
+
+func (db *GormDB) EditRoute(rid, name string, stops []string) error {
+	if err := db.DB.Transaction(func(tx *gorm.DB) error {
+		var route model.Route
+		if err := tx.Preload("Stops").Where("id = ?", rid).First(&route).Error; err != nil {
+			return err
+		}
+
+		if err := tx.Delete(route.Stops).Error; err != nil {
+			return err
+		}
+
+		links := make([]model.RouteStop, len(stops))
+		for i, sid := range stops {
+			links[i] = model.RouteStop{
+				RouteID:  rid,
+				Position: i + 1,
+				StopID:   sid,
+			}
+		}
+
+		if err := tx.Omit("Stop").Create(&links).Error; err != nil {
+			return err
+		}
+
+		return nil
+	}); err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return &CustomError{Code: http.StatusNotFound, Message: "Route not found."}
+		} else if errors.Is(err, gorm.ErrForeignKeyViolated) {
+			return &CustomError{Code: http.StatusBadRequest, Message: "One or more stops do not exist"}
+		} else {
+			log.Println("[GormDB] Failed to edit route -> ", err.Error())
+			return &CustomError{Code: http.StatusInternalServerError, Message: "Failed to edit route."}
+		}
+	}
+	return nil
+}
+
+func (db *GormDB) DeleteRoute(rid string) error {
+	if err := db.DB.Delete(&model.Route{GormModel: model.GormModel{ID: rid}}).Error; err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return &CustomError{Code: http.StatusNotFound, Message: "Route not found."}
+		}
+		log.Println("[GormDB] Failed to delete route -> ", err.Error())
+		return &CustomError{Code: http.StatusInternalServerError, Message: "server error."}
 	}
 	return nil
 }
