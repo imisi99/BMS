@@ -63,6 +63,13 @@ func (s *Service) EditStop(ctx *gin.Context) {
 		return
 	}
 
+	_, err := s.DB.ViewStopUsers(payload.StopID)
+	if err != nil {
+		cm := err.(*core.CustomError)
+		ctx.JSON(cm.Code, gin.H{"msg": cm.Message})
+		return
+	}
+
 	ctx.JSON(http.StatusAccepted, gin.H{"msg": "Stop Updated successfully."})
 }
 
@@ -147,6 +154,13 @@ func (s *Service) EditRoute(ctx *gin.Context) {
 	}
 
 	if err := s.DB.EditRoute(payload.RouteID, payload.Name, payload.Stops); err != nil {
+		cm := err.(*core.CustomError)
+		ctx.JSON(cm.Code, gin.H{"msg": cm.Message})
+		return
+	}
+
+	_, err := s.DB.ViewRouteUsers(payload.RouteID)
+	if err != nil {
 		cm := err.(*core.CustomError)
 		ctx.JSON(cm.Code, gin.H{"msg": cm.Message})
 		return

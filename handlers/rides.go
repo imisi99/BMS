@@ -66,6 +66,8 @@ func (s *Service) UpdateRide(ctx *gin.Context) {
 		return
 	}
 
+	s.Notification.CheckRide(payload.RideID)
+
 	ctx.JSON(http.StatusAccepted, gin.H{"msg": "Ride updated successfully."})
 }
 
@@ -91,9 +93,11 @@ func (s Service) GetRide(ctx *gin.Context) {
 		return
 	}
 
-	response := schemas.FindRidesRespsonse{
-		RouteID:   ride.RouteID,
+	response := schemas.ViewRide{
+		RouteID:   ride.ID,
 		Available: (ride.Bus.Capacity - ride.Capacity),
+		RouteName: ride.Route.Name,
+		NextStop:  ride.NextStop.Name,
 	}
 
 	ctx.JSON(http.StatusOK, gin.H{"ride": response})

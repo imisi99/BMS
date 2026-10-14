@@ -24,3 +24,19 @@ type ViewSavedStops struct {
 	StopID string
 	Name   string
 }
+
+type ViewInbox struct {
+	MsgID string
+	Msg   string
+	Rec   string
+}
+
+type DeleteMsg struct {
+	MsgID string `json:"msgid" binding:"required"`
+}
+
+type SetNotificationRide struct {
+	RideID string `json:"rideid" binding:"required"`
+	StopID string `json:"stopid" binding:"required"`
+	Notify int    `json:"notify" binding:"required"`
+}

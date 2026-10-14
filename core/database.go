@@ -14,6 +14,7 @@ type DB interface {
 	AddUser(user *model.User) error
 	VerifyUser(user *model.User, username string) error
 	FetchUser(uid string, user *model.User) error
+	FetchInbox(uid string, user *model.User) error
 	AddStop(stop *model.Stop) error
 	EditStop(sid, name string, long, lat float64) error
 	DeleteStop(sid string) error
@@ -31,6 +32,11 @@ type DB interface {
 	GetRide(rid string, ride *model.Ride) error
 	FindRideByRoute(rid string, rides *[]model.Ride) error
 	FindRideByStops(start, stop string, rides *[]model.Ride) error
+	DeleteMsg(uid, mid string) error
+	VerifyRideNotify(rid string) error
+	ViewStopUsers(sid string) ([]string, error)
+	ViewRouteUsers(rid string) ([]string, error)
+	SendMessages(users []string, msg string) error
 }
 
 type GormDB struct {
@@ -275,7 +281,7 @@ func (db *GormDB) UpdateRide(rid string, cap int, long, lat float64) error {
 }
 
 func (db *GormDB) GetRide(rid string, ride *model.Ride) error {
-	if err := db.DB.Preload("Bus").Where("id = ?", rid).First(ride).Error; err != nil {
+	if err := db.DB.Preload("Bus").Preload("Route").Preload("NextStop").Where("id = ?", rid).First(ride).Error; err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return &CustomError{Code: http.StatusNotFound, Message: "Ride not found."}
 		}
@@ -295,4 +301,50 @@ func (db *GormDB) FindRideByRoute(rid string, rides *[]model.Ride) error {
 
 func (db *GormDB) FindRideByStops(start, stop string, rides *[]model.Ride) error {
 	return nil
+}
+
+func (db *GormDB) FetchInbox(uid string, user *model.User) error {
+	if err := db.DB.Preload("Inbox").Where("id = ?", uid).First(user).Error; err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return &CustomError{Code: http.StatusNotFound, Message: "User not found."}
+		}
+		log.Println("[GormDB] Failed to fetch user inbox -> ", err.Error())
+		return &CustomError{Code: http.StatusInternalServerError, Message: "server error."}
+	}
+
+	return nil
+}
+
+func (db *GormDB) AddMessages(users []string, msg string) error {
+}
+
+func (db *GormDB) DeleteMsg(uid, mid string) error {
+	if err := db.DB.Delete(&model.Messages{GormModel: model.GormModel{ID: mid}}, "userid = ?", uid).Error; err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return &CustomError{Code: http.StatusNotFound, Message: "Message not found."}
+		}
+		log.Println("[GormDB] Failed to delete message -> ", err.Error())
+		return &CustomError{Code: http.StatusInternalServerError, Message: "server error."}
+	}
+	return nil
+}
+
+func (db *GormDB) VerifyRideNotify(rid string) error {
+	var ride model.Ride
+	if err := db.DB.Where("id = ?", rid).First(&ride).Error; err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return &CustomError{Code: http.StatusNotFound, Message: "Ride not found."}
+		}
+		log.Println("[GormDB] Failed to verify ride -> ", err.Error())
+		return &CustomError{Code: http.StatusInternalServerError, Message: "server error."}
+	}
+	return nil
+}
+
+func (db *GormDB) ViewStopUsers(sid string) ([]string, error) {
+	return nil, nil
+}
+
+func (db *GormDB) ViewRouteUsers(sid string) ([]string, error) {
+	return nil, nil
 }

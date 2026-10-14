@@ -30,3 +30,10 @@ type FindRidesRespsonse struct {
 	RouteID   string
 	Available int
 }
+
+type ViewRide struct {
+	RouteID   string
+	RouteName string
+	NextStop  string
+	Available int
+}

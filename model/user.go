@@ -25,7 +25,7 @@ type User struct {
 
 type Messages struct {
 	GormModel
-	UserID string
+	UserID string `gorm:"column:userid"`
 	Msg    string `gorm:"not null"`
 	User   *User  `gorm:"foreignKey:UserID;constraint:OnUpdate:CASCADE,OnDelete:CASCADE"`
 }
