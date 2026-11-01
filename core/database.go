@@ -316,6 +316,7 @@ func (db *GormDB) FetchInbox(uid string, user *model.User) error {
 }
 
 func (db *GormDB) AddMessages(users []string, msg string) error {
+	return nil
 }
 
 func (db *GormDB) DeleteMsg(uid, mid string) error {
