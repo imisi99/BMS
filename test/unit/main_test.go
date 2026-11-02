@@ -1,6 +1,9 @@
 package unit
 
 import (
+	"os"
+	"testing"
+
 	"BMS/handlers"
 
 	"github.com/gin-gonic/gin"
@@ -13,4 +16,9 @@ func getTestRouter(service *handlers.Service) *gin.Engine {
 	router := gin.Default()
 	handlers.SetupHandler(router, service)
 	return router
+}
+
+func Testmain(m *testing.M) {
+	code := m.Run()
+	os.Exit(code)
 }
