@@ -9,7 +9,10 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-var router *gin.Engine
+var (
+	router     *gin.Engine
+	adminToken = ""
+)
 
 func getTestRouter(service *handlers.Service) *gin.Engine {
 	gin.SetMode(gin.TestMode)

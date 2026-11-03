@@ -38,7 +38,7 @@ func (s *Service) CreateStop(ctx *gin.Context) {
 		return
 	}
 
-	ctx.JSON(http.StatusCreated, gin.H{"msg": "Stop Created successfully."})
+	ctx.JSON(http.StatusCreated, gin.H{"msg": "Stop Created successfully.", "stop": stop})
 }
 
 func (s *Service) EditStop(ctx *gin.Context) {
