@@ -9,6 +9,7 @@ type Bus struct {
 	GormModel
 
 	Capacity int
+	License  string
 }
 
 func (b *Bus) BeforeCreate(tx *gorm.DB) (err error) {

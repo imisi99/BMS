@@ -37,6 +37,7 @@ type DB interface {
 	ViewStopUsers(sid string) ([]string, error)
 	ViewRouteUsers(rid string) ([]string, error)
 	SendMessages(users []string, msg string) error
+	AddBus(bus *model.Bus) error
 }
 
 type GormDB struct {
@@ -348,4 +349,12 @@ func (db *GormDB) ViewStopUsers(sid string) ([]string, error) {
 
 func (db *GormDB) ViewRouteUsers(sid string) ([]string, error) {
 	return nil, nil
+}
+
+func (db *GormDB) AddBus(bus *model.Bus) error {
+	if err := db.DB.Create(bus).Error; err != nil {
+		log.Println("[GormDB] Failed to create bus -> ", err.Error())
+		return &CustomError{Code: http.StatusInternalServerError, Message: "Failed to create new bus."}
+	}
+	return nil
 }
