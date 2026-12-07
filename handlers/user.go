@@ -78,6 +78,10 @@ func (s *Service) SaveRoute(ctx *gin.Context) {
 	}
 
 	var payload schemas.UpdateRoute
+	if err := ctx.BindJSON(&payload); err != nil {
+		ctx.JSON(http.StatusUnprocessableEntity, gin.H{"msg": "Failed to parse the payload."})
+		return
+	}
 
 	if err := s.DB.SaveRoute(uid, payload.RouteID); err != nil {
 		cm := err.(*core.CustomError)
@@ -98,6 +102,10 @@ func (s *Service) SaveStop(ctx *gin.Context) {
 	}
 
 	var payload schemas.UpdateStop
+	if err := ctx.BindJSON(&payload); err != nil {
+		ctx.JSON(http.StatusUnprocessableEntity, gin.H{"msg": "Failed to parse the payload."})
+		return
+	}
 
 	if err := s.DB.SaveStop(uid, payload.StopID); err != nil {
 		cm := err.(*core.CustomError)
@@ -174,6 +182,10 @@ func (s *Service) RemoveRoute(ctx *gin.Context) {
 	}
 
 	var payload schemas.UpdateRoute
+	if err := ctx.BindJSON(&payload); err != nil {
+		ctx.JSON(http.StatusUnprocessableEntity, gin.H{"msg": "Failed to parse the payload."})
+		return
+	}
 
 	if err := s.DB.RemoveRoute(uid, payload.RouteID); err != nil {
 		cm := err.(*core.CustomError)
@@ -182,6 +194,30 @@ func (s *Service) RemoveRoute(ctx *gin.Context) {
 	}
 
 	ctx.JSON(http.StatusOK, gin.H{"msg": "Route removed successfully."})
+}
+
+func (s *Service) RemoveStop(ctx *gin.Context) {
+	uid := ctx.GetString("userID")
+	purpose := ctx.GetString("purpose")
+	if err := s.VerifyAuth(uid, purpose); err != nil {
+		cm := err.(*core.CustomError)
+		ctx.JSON(cm.Code, gin.H{"msg": cm.Message})
+		return
+	}
+
+	var payload schemas.UpdateStop
+	if err := ctx.BindJSON(&payload); err != nil {
+		ctx.JSON(http.StatusUnprocessableEntity, gin.H{"msg": "Failed to parse the payload."})
+		return
+	}
+
+	if err := s.DB.RemoveStop(uid, payload.StopID); err != nil {
+		cm := err.(*core.CustomError)
+		ctx.JSON(cm.Code, gin.H{"msg": cm.Message})
+		return
+	}
+
+	ctx.JSON(http.StatusOK, gin.H{"msg": "Stop removed successfully."})
 }
 
 func (s *Service) SetNotificationRide(ctx *gin.Context) {

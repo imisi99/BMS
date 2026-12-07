@@ -27,6 +27,7 @@ type DB interface {
 	SaveRoute(uid, rid string) error
 	SaveStop(uid, sid string) error
 	RemoveRoute(uid, rid string) error
+	RemoveStop(uid, sid string) error
 	AddRide(ride *model.Ride) error
 	UpdateRide(rid string, cap int, long, lat float64) error
 	GetRide(rid string, ride *model.Ride) error
@@ -42,6 +43,10 @@ type DB interface {
 
 type GormDB struct {
 	DB *gorm.DB
+}
+
+func NewGormDB(db *gorm.DB) *GormDB {
+	return &GormDB{DB: db}
 }
 
 func (db *GormDB) AddUser(user *model.User) error {
@@ -254,7 +259,20 @@ func (db *GormDB) RemoveRoute(uid, rid string) error {
 		if errors.Is(err, gorm.ErrForeignKeyViolated) {
 			return &CustomError{Code: http.StatusNotFound, Message: "User or route not found."}
 		}
-		log.Println("[GormDB] Failed to save route -> ", err.Error())
+		log.Println("[GormDB] Failed to remove route -> ", err.Error())
+		return &CustomError{Code: http.StatusInternalServerError, Message: "server error."}
+	}
+	return nil
+}
+
+func (db *GormDB) RemoveStop(uid, sid string) error {
+	user := model.User{GormModel: model.GormModel{ID: uid}}
+	stop := model.User{GormModel: model.GormModel{ID: sid}}
+	if err := db.DB.Model(&user).Association("Stops").Delete(&stop); err != nil {
+		if errors.Is(err, gorm.ErrForeignKeyViolated) {
+			return &CustomError{Code: http.StatusNotFound, Message: "User or stop not found."}
+		}
+		log.Println("[GormDB] Failed to remove stop -> ", err.Error())
 		return &CustomError{Code: http.StatusInternalServerError, Message: "server error."}
 	}
 	return nil
