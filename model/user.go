@@ -29,6 +29,24 @@ type Messages struct {
 	User   *User  `gorm:"foreignKey:UserID;constraint:OnUpdate:CASCADE,OnDelete:CASCADE"`
 }
 
+type UserStop struct {
+	UserID string `gorm:"primaryKey"`
+	StopID string `gorm:"primaryKey"`
+
+	// Relations:
+	User *User `gorm:"constraint:OnUpdate:CASCADE,OnDelete:CASCADE"`
+	Stop *Stop `gorm:"constraint:OnUpdate:CASCADE,OnDelete:CASCADE"`
+}
+
+type UserRoute struct {
+	UserID  string `gorm:"primaryKey"`
+	RouteID string `gorm:"primaryKey"`
+
+	// Relations
+	User  *User  `gorm:"constraint:OnUpdate:CASCADE,OnDelete:CASCADE"`
+	Route *Route `gorm:"constraint:OnUpdate:CASCADE,OnDelete:CASCADE"`
+}
+
 func (m *Messages) BeforeCreate(tx *gorm.DB) (err error) {
 	if m.ID == "" {
 		m.ID = uuid.NewString()
