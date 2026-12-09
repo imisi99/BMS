@@ -14,19 +14,24 @@ import (
 	"gorm.io/gorm/logger"
 )
 
-var (
-	router     *gin.Engine
-	adminToken = ""
-	sid1       = ""
-	sid2       = ""
-	uid        = ""
-	roid       = ""
-)
+var router *gin.Engine
 
-func getTestDB() *core.GormDB {
+type seed struct {
+	RouteID, Stop1ID, Stop2ID, AdminID string
+}
+
+func getTestDB(t *testing.T) *core.GormDB {
+	t.Helper()
 	db, _ := gorm.Open(sqlite.Open(":memory:"), &gorm.Config{Logger: logger.Default.LogMode(logger.Silent)})
 
-	_ = db.AutoMigrate(
+	if err := db.SetupJoinTable(&model.User{}, "Stops", &model.UserStop{}); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.SetupJoinTable(&model.User{}, "Routes", &model.UserRoute{}); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := db.AutoMigrate(
 		&model.User{},
 		&model.Bus{},
 		&model.Ride{},
@@ -34,13 +39,44 @@ func getTestDB() *core.GormDB {
 		&model.Stop{},
 		&model.RouteStop{},
 		&model.Messages{},
-	)
+	); err != nil {
+		t.Fatal(err)
+	}
 
-	_ = db.SetupJoinTable(&model.User{}, "Stops", &model.UserStop{})
-	_ = db.SetupJoinTable(&model.User{}, "Routes", &model.UserRoute{})
+	return core.NewGormDB(db)
+}
 
-	gdb := core.NewGormDB(db)
-	return gdb
+func seedData(t *testing.T, db *core.GormDB) seed {
+	t.Helper()
+	svc := &handlers.Service{}
+	hash, err := svc.HashPassword("Password")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	stop1 := &model.Stop{Name: "Stop1", Longitude: 56.454, Latitude: 54.545}
+	stop2 := &model.Stop{Name: "Stop2", Longitude: 65.475, Latitude: 57.44}
+	route := &model.Route{Name: "Route1"}
+	admin := &model.User{
+		FullName: "Isong Imisioluwa", UserName: "Knightmare",
+		Email: "isongrichard234@gmail.com", Password: hash, Admin: true,
+	}
+
+	for _, v := range []any{stop1, stop2, route, admin} {
+		if err := db.DB.Create(v).Error; err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	rs := []*model.RouteStop{
+		{RouteID: route.ID, Position: 1, StopID: stop1.ID},
+		{RouteID: route.ID, Position: 2, StopID: stop2.ID},
+	}
+	if err := db.DB.Create(&rs).Error; err != nil {
+		t.Fatal(err)
+	}
+
+	return seed{route.ID, stop1.ID, stop2.ID, admin.ID}
 }
 
 func getTestRouter(service *handlers.Service) *gin.Engine {
@@ -50,57 +86,7 @@ func getTestRouter(service *handlers.Service) *gin.Engine {
 	return router
 }
 
-func superUser(db *core.GormDB) {
-	service := &handlers.Service{}
-	hashpass, _ := service.HashPassword("Password")
-
-	stop1 := model.Stop{
-		Name:      "Stop1",
-		Longitude: 56.454,
-		Latitude:  54.545,
-	}
-
-	stop2 := model.Stop{
-		Name:      "Stop2",
-		Longitude: 65.475,
-		Latitude:  5757.44,
-	}
-
-	db.DB.Create(stop1)
-	db.DB.Create(stop2)
-
-	route := model.Route{
-		Name: "Route1",
-	}
-
-	db.DB.Create(route)
-
-	rs1 := model.RouteStop{
-		RouteID:  route.ID,
-		Position: 1,
-		StopID:   stop1.ID,
-	}
-
-	rs2 := model.RouteStop{
-		RouteID:  route.ID,
-		Position: 2,
-		StopID:   stop2.ID,
-	}
-
-	db.DB.Create(rs1)
-	db.DB.Create(rs2)
-
-	_ = db.DB.Model(route).Association("RouteStop").Append(&rs1, &rs2)
-
-	super := model.User{
-		FullName: "Isong Imisioluwa",
-		UserName: "Knightmare",
-		Email:    "isongrichard234@gmail.com",
-		Password: hashpass,
-	}
-}
-
-func Testmain(m *testing.M) {
+func TestMain(m *testing.M) {
 	code := m.Run()
 	os.Exit(code)
 }

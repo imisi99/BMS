@@ -15,6 +15,7 @@ type User struct {
 	UserName string `gorm:"column:username;not null;index"`
 	Email    string `gorm:"unique;not null"`
 	Password string `gorm:"not null"`
+	Admin    bool   `gorm:"not null"`
 
 	// Relatons
 	Routes []*Route    `gorm:"many2many:user_routes"`

@@ -59,7 +59,7 @@ func (s *Service) VerifyUser(ctx *gin.Context) {
 
 	var token string
 
-	token, err := s.Authorization(payload, false)
+	token, err := s.Authorization(payload)
 	if err != nil {
 		cm := err.(*core.CustomError)
 		ctx.JSON(cm.Code, gin.H{"msg": cm.Message})

@@ -72,7 +72,7 @@ func (s *Service) VerifyJWT(tokenString string) (*JWTClaims, error) {
 	return payload, nil
 }
 
-func (s *Service) Authorization(payload schemas.VerifyUser, admin bool) (string, error) {
+func (s *Service) Authorization(payload schemas.VerifyUser) (string, error) {
 	var user model.User
 	if err := s.DB.VerifyUser(&user, payload.UserName); err != nil {
 		return "", err
@@ -82,7 +82,7 @@ func (s *Service) Authorization(payload schemas.VerifyUser, admin bool) (string,
 		return "", &core.CustomError{Code: http.StatusNotFound, Message: "Invalid username or password."}
 	}
 
-	token, err := s.GenerateJWT(user.ID, "login", admin, JWTExpiry)
+	token, err := s.GenerateJWT(user.ID, "login", user.Admin, JWTExpiry)
 	if err != nil {
 		return "", &core.CustomError{Code: http.StatusInternalServerError, Message: "Failed to generate token."}
 	}

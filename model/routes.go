@@ -17,7 +17,7 @@ type Route struct {
 	Name string `gorm:"not null"`
 
 	// Relatons
-	Stops []*RouteStop `gorm:"many2many:route_stops"`
+	Stops []*RouteStop `gorm:"foreignKey:RouteID"`
 }
 
 type RouteStop struct {

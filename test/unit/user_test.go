@@ -10,6 +10,12 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
+var (
+	tokenString = ""
+	userToken   = ""
+	token       Token
+)
+
 func TestAddUser(t *testing.T) {
 	body, _ := json.Marshal(map[string]string{
 		"fullname": "John David",
@@ -45,6 +51,9 @@ func TestVerifyUser(t *testing.T) {
 
 	assert.Equal(t, http.StatusOK, w.Code)
 	assert.Equal(t, "token", w.Body.String())
+
+	_ = json.Unmarshal(w.Body.Bytes(), &token)
+	userToken = token.Token
 }
 
 func TestVerifyUserFail(t *testing.T) {
@@ -66,7 +75,7 @@ func TestVerifyUserFail(t *testing.T) {
 
 func TestSaveRoute(t *testing.T) {
 	body, _ := json.Marshal(map[string]string{
-		"routeid": routeid,
+		"routeid": roid,
 	})
 
 	req, _ := http.NewRequest(http.MethodPut, "/api/user/save-route", bytes.NewBuffer(body))
@@ -83,7 +92,7 @@ func TestSaveRoute(t *testing.T) {
 
 func TestSaveStop(t *testing.T) {
 	body, _ := json.Marshal(map[string]string{
-		"stopid": stopid,
+		"stopid": sid,
 	})
 
 	req, _ := http.NewRequest(http.MethodPut, "/api/user/save-stop", bytes.NewBuffer(body))
@@ -107,7 +116,7 @@ func TestGetRoutes(t *testing.T) {
 	router.ServeHTTP(w, req)
 
 	assert.Equal(t, http.StatusOK, w.Code)
-	assert.Equal(t, routeid, w.Body.String())
+	assert.Equal(t, roid, w.Body.String())
 }
 
 func TestGetStops(t *testing.T) {
@@ -119,12 +128,12 @@ func TestGetStops(t *testing.T) {
 	router.ServeHTTP(w, req)
 
 	assert.Equal(t, http.StatusOK, w.Code)
-	assert.Equal(t, stopid, w.Body.String())
+	assert.Equal(t, sid1, w.Body.String())
 }
 
 func TestRemoveRoute(t *testing.T) {
 	body, _ := json.Marshal(map[string]string{
-		"routeid": routeid,
+		"routeid": roid,
 	})
 
 	req, _ := http.NewRequest(http.MethodDelete, "/api/user/rem-route", bytes.NewBuffer(body))
@@ -138,9 +147,9 @@ func TestRemoveRoute(t *testing.T) {
 	assert.Equal(t, http.StatusOK, w.Code)
 }
 
-func TestRemoveRoute(t *testing.T) {
+func TestRemoveStop(t *testing.T) {
 	body, _ := json.Marshal(map[string]string{
-		"stopid": stopid,
+		"stopid": sid1,
 	})
 
 	req, _ := http.NewRequest(http.MethodDelete, "/api/user/rem-stop", bytes.NewBuffer(body))
@@ -152,6 +161,10 @@ func TestRemoveRoute(t *testing.T) {
 	router.ServeHTTP(w, req)
 
 	assert.Equal(t, http.StatusOK, w.Code)
+}
+
+func TestSendNotification(t *testing.T) {
+	body, _ := json.Marshal(v any)
 }
 
 func TestFetchInbox(t *testing.T) {
