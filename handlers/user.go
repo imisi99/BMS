@@ -220,7 +220,7 @@ func (s *Service) RemoveStop(ctx *gin.Context) {
 	ctx.JSON(http.StatusOK, gin.H{"msg": "Stop removed successfully."})
 }
 
-func (s *Service) SetNotificationRide(ctx *gin.Context) {
+func (s *Service) SetRideNotification(ctx *gin.Context) {
 	uid := ctx.GetString("userID")
 	purpose := ctx.GetString("purpose")
 	if err := s.VerifyAuth(uid, purpose); err != nil {

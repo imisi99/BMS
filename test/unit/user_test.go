@@ -163,10 +163,6 @@ func TestRemoveStop(t *testing.T) {
 	assert.Equal(t, http.StatusOK, w.Code)
 }
 
-func TestSendNotification(t *testing.T) {
-	body, _ := json.Marshal(v any)
-}
-
 func TestFetchInbox(t *testing.T) {
 	req, _ := http.NewRequest(http.MethodGet, "/api/user/inbox", nil)
 	req.Header.Set("Authorization", "Bearer "+userToken)
