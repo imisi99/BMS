@@ -26,3 +26,26 @@ func (r *Ride) BeforeCreate(tx *gorm.DB) (err error) {
 	}
 	return err
 }
+
+// RideNotification is a user's subscription to be alerted when a ride is
+// within Notify stops of StopID on the ride's route.
+type RideNotification struct {
+	GormModel
+
+	UserID   string `gorm:"not null;index"`
+	RideID   string `gorm:"not null;index"`
+	StopID   string `gorm:"not null"`
+	Notify   int    `gorm:"not null"` // stops before the target stop to alert
+	Notified bool   `gorm:"not null;default:false"`
+
+	User *User `gorm:"foreignKey:UserID;constraint:OnUpdate:CASCADE,OnDelete:CASCADE"`
+	Ride *Ride `gorm:"foreignKey:RideID;constraint:OnUpdate:CASCADE,OnDelete:CASCADE"`
+	Stop *Stop `gorm:"foreignKey:StopID;constraint:OnUpdate:CASCADE,OnDelete:CASCADE"`
+}
+
+func (n *RideNotification) BeforeCreate(tx *gorm.DB) (err error) {
+	if n.ID == "" {
+		n.ID = uuid.NewString()
+	}
+	return err
+}

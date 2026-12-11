@@ -3,7 +3,6 @@ package handlers
 import (
 	"net/http"
 
-	"BMS/core"
 	"BMS/model"
 	"BMS/schemas"
 
@@ -11,12 +10,7 @@ import (
 )
 
 func (s *Service) CreateBus(ctx *gin.Context) {
-	uid := ctx.GetString("userID")
-	purpose := ctx.GetString("purpose")
-	admin := ctx.GetBool("admin")
-	if err := s.VerifyAdminAuth(uid, purpose, admin); err != nil {
-		cm := err.(*core.CustomError)
-		ctx.JSON(cm.Code, gin.H{"msg": cm.Message})
+	if _, ok := s.requireAuth(ctx, true); !ok {
 		return
 	}
 
@@ -32,8 +26,7 @@ func (s *Service) CreateBus(ctx *gin.Context) {
 	}
 
 	if err := s.DB.AddBus(&bus); err != nil {
-		cm := err.(*core.CustomError)
-		ctx.JSON(cm.Code, gin.H{"msg": cm.Message})
+		respondError(ctx, err)
 		return
 	}
 
@@ -41,12 +34,20 @@ func (s *Service) CreateBus(ctx *gin.Context) {
 }
 
 func (s *Service) DeleteBus(ctx *gin.Context) {
-	uid := ctx.GetString("userID")
-	purpose := ctx.GetString("purpose")
-	admin := ctx.GetBool("admin")
-	if err := s.VerifyAdminAuth(uid, purpose, admin); err != nil {
-		cm := err.(*core.CustomError)
-		ctx.JSON(cm.Code, gin.H{"msg": cm.Message})
+	if _, ok := s.requireAuth(ctx, true); !ok {
 		return
 	}
+
+	var payload schemas.DeleteBus
+	if err := ctx.BindJSON(&payload); err != nil {
+		ctx.JSON(http.StatusUnprocessableEntity, gin.H{"msg": "Failed to parse payload."})
+		return
+	}
+
+	if err := s.DB.DeleteBus(payload.BusID); err != nil {
+		respondError(ctx, err)
+		return
+	}
+
+	ctx.JSON(http.StatusOK, gin.H{"msg": "Bus deleted successfully."})
 }

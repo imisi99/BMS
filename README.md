@@ -1,1 +1,71 @@
 # BMS
+
+Bus Management System backend API (Go + Gin + GORM/SQLite).
+
+Passengers can browse stops/routes/rides, save favourite stops and routes,
+search for a ride by route or by start→destination stops, see live ride
+position/next stop/seat availability, and subscribe to an alert when their
+ride is a chosen number of stops away from a stop. Admins manage stops,
+routes, buses and rides; the driver (admin) side updates a ride's GPS
+position, occupancy and next stop, which also drives the alerts. Users who
+saved a stop/route that gets edited receive an inbox message.
+
+## Running
+
+```bash
+go build -o bms . && ./bms        # or: go run .
+```
+
+Environment variables:
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `PORT` | `8080` | HTTP listen port |
+| `DB_PATH` | `bms.db` | SQLite database file |
+| `JWTSecret` | insecure dev fallback (warns) | JWT signing secret — set this in production |
+| `ADMIN_USERNAME` / `ADMIN_PASSWORD` / `ADMIN_EMAIL` / `ADMIN_FULLNAME` | — | Seeds an admin user on startup if one with that username/email doesn't exist (signup only creates regular users) |
+
+## Basic flow
+
+```bash
+# 1. Admin seeds stops / route / bus / ride (login with the seeded admin first)
+curl -X POST localhost:8080/login -d '{"username":"<admin>","password":"<password>"}'
+
+# 2. Passenger signs up, browses the catalogue, finds a ride
+curl -X POST localhost:8080/signup -d '{"fullname":"Jane Doe","username":"jane","email":"jane@example.com","password":"secret123"}'
+curl localhost:8080/api/user/catalog/routes -H "Authorization: Bearer <token>"
+curl "localhost:8080/api/user/find-ride-stop?start_id=<stopId>&stop_id=<stopId>" -H "Authorization: Bearer <token>"
+
+# 3. Passenger subscribes to an arrival alert ("notify me 2 stops before")
+curl -X POST localhost:8080/api/user/notify -H "Authorization: Bearer <token>" \
+  -d '{"rideid":"<rideId>","stopid":"<stopId>","notify":2}'
+
+# 4. Driver/admin updates the ride position; alerts land in the user inbox
+curl -X PUT localhost:8080/api/admin/update-ride -H "Authorization: Bearer <adminToken>" \
+  -d '{"rideid":"<rideId>","capacity":12,"longitude":3.35,"latitude":6.35,"nextstopid":"<stopId>"}'
+curl localhost:8080/api/user/inbox -H "Authorization: Bearer <token>"
+```
+
+## API summary
+
+Public: `POST /signup`, `POST /login`, `GET /health`.
+
+User (`Authorization: Bearer <token>` required):
+
+- `GET /api/user/catalog/stops|routes|rides`, `GET /api/user/catalog/route?route_id=`
+- `GET /api/user/routes` / `GET /api/user/stops` — saved items; `PUT save-route|save-stop`, `DELETE rem-route|rem-stop`
+- `GET /api/user/ride?ride_id=`, `GET /api/user/find-ride-route?route_id=`, `GET /api/user/find-ride-stop?start_id=&stop_id=`
+- `POST /api/user/notify` (subscribe), `DELETE /api/user/notify` (cancel)
+- `GET /api/user/inbox`, `DELETE /api/user/del-msg`
+
+Admin (admin token required): `POST|PUT|DELETE` under `/api/admin/` for
+`create-stop`/`update-stop`/`del-stop`, `create-route`/`update-route`/`del-route`,
+`create-bus`/`del-bus`, `create-ride`/`update-ride`.
+
+## Tests
+
+```bash
+go test ./...
+```
+
+Integration-style unit tests run against in-memory SQLite (`test/unit/`).

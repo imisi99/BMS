@@ -1,191 +1,158 @@
 package unit
 
 import (
-	"bytes"
-	"encoding/json"
 	"net/http"
-	"net/http/httptest"
+	"strings"
 	"testing"
 
-	"github.com/stretchr/testify/assert"
-)
-
-var (
-	tokenString = ""
-	userToken   = ""
-	token       Token
+	"BMS/model"
+	"BMS/schemas"
 )
 
 func TestAddUser(t *testing.T) {
-	body, _ := json.Marshal(map[string]string{
+	env := setupEnv(t)
+	w := env.do(t, http.MethodPost, "/signup", "", map[string]any{
 		"fullname": "John David",
-		"username": "Johnny23.",
+		"username": "Johnny23",
 		"email":    "johndavid@gmail.com",
-		"password": "JohnDavid",
+		"password": "JohnDavid1",
 	})
-
-	req, _ := http.NewRequest(http.MethodPost, "/api/user/create", bytes.NewBuffer(body))
-	req.Header.Set("Content-Type", "application/json")
-
-	w := httptest.NewRecorder()
-
-	router.ServeHTTP(w, req)
-
-	assert.Equal(t, http.StatusOK, w.Code)
-	assert.Equal(t, "User created successfully", w.Body.String())
-	assert.Equal(t, "token", w.Body.String())
+	if w.Code != http.StatusOK {
+		t.Fatalf("signup: got %d, body %s", w.Code, w.Body.String())
+	}
+	tok := decode[Token](t, w)
+	if tok.Token == "" {
+		t.Fatalf("signup: empty token in %s", w.Body.String())
+	}
 }
 
 func TestVerifyUser(t *testing.T) {
-	body, _ := json.Marshal(map[string]string{
-		"username": "Johnny23",
-		"password": "JohnDavid",
+	env := setupEnv(t)
+
+	w := env.do(t, http.MethodPost, "/login", "", map[string]any{
+		"username": "rider1",
+		"password": "Password1",
 	})
+	if w.Code != http.StatusOK {
+		t.Fatalf("login: got %d, body %s", w.Code, w.Body.String())
+	}
+	if decode[Token](t, w).Token == "" {
+		t.Fatalf("login: empty token")
+	}
 
-	req, _ := http.NewRequest(http.MethodPost, "/api/user/verify", bytes.NewBuffer(body))
-	req.Header.Set("Content-Type", "application/json")
-
-	w := httptest.NewRecorder()
-
-	router.ServeHTTP(w, req)
-
-	assert.Equal(t, http.StatusOK, w.Code)
-	assert.Equal(t, "token", w.Body.String())
-
-	_ = json.Unmarshal(w.Body.Bytes(), &token)
-	userToken = token.Token
+	// Email also works as the username field.
+	w = env.do(t, http.MethodPost, "/login", "", map[string]any{
+		"username": "rider@example.com",
+		"password": "Password1",
+	})
+	if w.Code != http.StatusOK {
+		t.Fatalf("login by email: got %d, body %s", w.Code, w.Body.String())
+	}
 }
 
 func TestVerifyUserFail(t *testing.T) {
-	body, _ := json.Marshal(map[string]string{
-		"username": "Johnny23",
-		"password": "JohnDavid.",
+	env := setupEnv(t)
+	w := env.do(t, http.MethodPost, "/login", "", map[string]any{
+		"username": "rider1",
+		"password": "wrong-password",
 	})
-
-	req, _ := http.NewRequest(http.MethodPost, "/api/user/verify", bytes.NewBuffer(body))
-	req.Header.Set("Content-Type", "application/json")
-
-	w := httptest.NewRecorder()
-
-	router.ServeHTTP(w, req)
-
-	assert.Equal(t, http.StatusNotFound, w.Code)
-	assert.Equal(t, "Invalid", w.Body.String())
+	if w.Code != http.StatusNotFound {
+		t.Fatalf("bad login: got %d, body %s", w.Code, w.Body.String())
+	}
 }
 
-func TestSaveRoute(t *testing.T) {
-	body, _ := json.Marshal(map[string]string{
-		"routeid": roid,
-	})
+func TestSaveGetRemoveRouteAndStop(t *testing.T) {
+	env := setupEnv(t)
 
-	req, _ := http.NewRequest(http.MethodPut, "/api/user/save-route", bytes.NewBuffer(body))
-	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("Authorization", "Bearer "+userToken)
+	w := env.do(t, http.MethodPut, "/api/user/save-route", env.userToken, map[string]any{"routeid": env.routeID})
+	if w.Code != http.StatusOK {
+		t.Fatalf("save route: got %d, body %s", w.Code, w.Body.String())
+	}
+	w = env.do(t, http.MethodPut, "/api/user/save-stop", env.userToken, map[string]any{"stopid": env.stop1ID})
+	if w.Code != http.StatusOK {
+		t.Fatalf("save stop: got %d, body %s", w.Code, w.Body.String())
+	}
 
-	w := httptest.NewRecorder()
+	w = env.do(t, http.MethodGet, "/api/user/routes", env.userToken, nil)
+	if w.Code != http.StatusOK {
+		t.Fatalf("get routes: got %d, body %s", w.Code, w.Body.String())
+	}
+	routes := decode[struct {
+		Routes []schemas.ViewSavedRoutes `json:"routes"`
+	}](t, w)
+	if len(routes.Routes) != 1 || routes.Routes[0].RouteID != env.routeID {
+		t.Fatalf("saved routes: %+v", routes.Routes)
+	}
+	if routes.Routes[0].Start != "Stop1" || routes.Routes[0].Stop != "Stop3" {
+		t.Fatalf("saved route endpoints: %+v", routes.Routes[0])
+	}
 
-	router.ServeHTTP(w, req)
+	w = env.do(t, http.MethodGet, "/api/user/stops", env.userToken, nil)
+	stops := decode[struct {
+		Stops []schemas.ViewSavedStops `json:"stops"`
+	}](t, w)
+	if w.Code != http.StatusOK || len(stops.Stops) != 1 || stops.Stops[0].StopID != env.stop1ID {
+		t.Fatalf("saved stops: code=%d %+v", w.Code, stops.Stops)
+	}
 
-	assert.Equal(t, http.StatusOK, w.Code)
-	assert.Equal(t, "Route saved successfully", w.Body.String())
+	// Removing the saved items empties the lists again.
+	w = env.do(t, http.MethodDelete, "/api/user/rem-route", env.userToken, map[string]any{"routeid": env.routeID})
+	if w.Code != http.StatusOK {
+		t.Fatalf("remove route: got %d, body %s", w.Code, w.Body.String())
+	}
+	w = env.do(t, http.MethodDelete, "/api/user/rem-stop", env.userToken, map[string]any{"stopid": env.stop1ID})
+	if w.Code != http.StatusOK {
+		t.Fatalf("remove stop: got %d, body %s", w.Code, w.Body.String())
+	}
+
+	w = env.do(t, http.MethodGet, "/api/user/routes", env.userToken, nil)
+	routes = decode[struct {
+		Routes []schemas.ViewSavedRoutes `json:"routes"`
+	}](t, w)
+	if len(routes.Routes) != 0 {
+		t.Fatalf("routes after remove: %+v", routes.Routes)
+	}
+	w = env.do(t, http.MethodGet, "/api/user/stops", env.userToken, nil)
+	stops = decode[struct {
+		Stops []schemas.ViewSavedStops `json:"stops"`
+	}](t, w)
+	if len(stops.Stops) != 0 {
+		t.Fatalf("stops after remove: %+v", stops.Stops)
+	}
 }
 
-func TestSaveStop(t *testing.T) {
-	body, _ := json.Marshal(map[string]string{
-		"stopid": sid,
-	})
+func TestFetchInboxAndDeleteMsg(t *testing.T) {
+	env := setupEnv(t)
 
-	req, _ := http.NewRequest(http.MethodPut, "/api/user/save-stop", bytes.NewBuffer(body))
-	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("Authorization", "Bearer "+userToken)
+	msg := &model.Messages{UserID: env.userID, Msg: "Bus delayed by 10 minutes"}
+	if err := env.db.DB.Create(msg).Error; err != nil {
+		t.Fatal(err)
+	}
 
-	w := httptest.NewRecorder()
+	w := env.do(t, http.MethodGet, "/api/user/inbox", env.userToken, nil)
+	if w.Code != http.StatusOK {
+		t.Fatalf("inbox: got %d, body %s", w.Code, w.Body.String())
+	}
+	inbox := decode[struct {
+		Inbox []schemas.ViewInbox `json:"inbox"`
+	}](t, w)
+	if len(inbox.Inbox) != 1 || inbox.Inbox[0].MsgID != msg.ID || !strings.Contains(inbox.Inbox[0].Msg, "delayed") {
+		t.Fatalf("inbox contents: %+v", inbox.Inbox)
+	}
+	if inbox.Inbox[0].Rec == "" {
+		t.Fatalf("inbox received_at should not be empty")
+	}
 
-	router.ServeHTTP(w, req)
+	w = env.do(t, http.MethodDelete, "/api/user/del-msg", env.userToken, map[string]any{"msgid": msg.ID})
+	if w.Code != http.StatusOK {
+		t.Fatalf("delete msg: got %d, body %s", w.Code, w.Body.String())
+	}
 
-	assert.Equal(t, http.StatusOK, w.Code)
-	assert.Equal(t, "Stop saved successfully", w.Body.String())
-}
-
-func TestGetRoutes(t *testing.T) {
-	req, _ := http.NewRequest(http.MethodGet, "/api/user/get-routes", nil)
-	req.Header.Set("Authorization", "Bearer "+userToken)
-
-	w := httptest.NewRecorder()
-
-	router.ServeHTTP(w, req)
-
-	assert.Equal(t, http.StatusOK, w.Code)
-	assert.Equal(t, roid, w.Body.String())
-}
-
-func TestGetStops(t *testing.T) {
-	req, _ := http.NewRequest(http.MethodGet, "/api/user/get-stops", nil)
-	req.Header.Set("Authorization", "Bearer "+userToken)
-
-	w := httptest.NewRecorder()
-
-	router.ServeHTTP(w, req)
-
-	assert.Equal(t, http.StatusOK, w.Code)
-	assert.Equal(t, sid1, w.Body.String())
-}
-
-func TestRemoveRoute(t *testing.T) {
-	body, _ := json.Marshal(map[string]string{
-		"routeid": roid,
-	})
-
-	req, _ := http.NewRequest(http.MethodDelete, "/api/user/rem-route", bytes.NewBuffer(body))
-	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("Authorization", "Bearer "+userToken)
-
-	w := httptest.NewRecorder()
-
-	router.ServeHTTP(w, req)
-
-	assert.Equal(t, http.StatusOK, w.Code)
-}
-
-func TestRemoveStop(t *testing.T) {
-	body, _ := json.Marshal(map[string]string{
-		"stopid": sid1,
-	})
-
-	req, _ := http.NewRequest(http.MethodDelete, "/api/user/rem-stop", bytes.NewBuffer(body))
-	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("Authorization", "Bearer "+userToken)
-
-	w := httptest.NewRecorder()
-
-	router.ServeHTTP(w, req)
-
-	assert.Equal(t, http.StatusOK, w.Code)
-}
-
-func TestFetchInbox(t *testing.T) {
-	req, _ := http.NewRequest(http.MethodGet, "/api/user/inbox", nil)
-	req.Header.Set("Authorization", "Bearer "+userToken)
-
-	w := httptest.NewRecorder()
-
-	router.ServeHTTP(w, req)
-
-	assert.Equal(t, http.StatusOK, w.Code)
-}
-
-func TestDeleteMsg(t *testing.T) {
-	body, _ := json.Marshal(map[string]string{
-		"msgid": msgid,
-	})
-
-	req, _ := http.NewRequest(http.MethodDelete, "/api/user/del-msg", bytes.NewBuffer(body))
-	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("Authorization", "Bearer "+userToken)
-
-	w := httptest.NewRecorder()
-
-	router.ServeHTTP(w, req)
-
-	assert.Equal(t, http.StatusOK, w.Code)
+	w = env.do(t, http.MethodGet, "/api/user/inbox", env.userToken, nil)
+	inbox = decode[struct {
+		Inbox []schemas.ViewInbox `json:"inbox"`
+	}](t, w)
+	if len(inbox.Inbox) != 0 {
+		t.Fatalf("inbox after delete: %+v", inbox.Inbox)
+	}
 }

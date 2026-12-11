@@ -26,3 +26,24 @@ type EditRoute struct {
 	UpdateRoute
 	CreateRoute
 }
+
+type ViewStop struct {
+	ID        string  `json:"id"`
+	Name      string  `json:"name"`
+	Latitude  float64 `json:"latitude"`
+	Longitude float64 `json:"longitude"`
+}
+
+type ViewRouteStop struct {
+	StopID    string  `json:"stop_id"`
+	Name      string  `json:"name"`
+	Position  int     `json:"position"`
+	Latitude  float64 `json:"latitude"`
+	Longitude float64 `json:"longitude"`
+}
+
+type ViewRoute struct {
+	RouteID string          `json:"route_id"`
+	Name    string          `json:"name"`
+	Stops   []ViewRouteStop `json:"stops"`
+}

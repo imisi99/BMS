@@ -14,7 +14,7 @@ type Service struct {
 }
 
 func NewService(db core.DB) *Service {
-	return &Service{DB: db}
+	return &Service{DB: db, Notification: &core.Notify{DB: db}}
 }
 
 func SetupHandler(router *gin.Engine, service *Service) {
@@ -35,19 +35,33 @@ func SetupHandler(router *gin.Engine, service *Service) {
 	protectedUserRoutes.Use(service.Authentication())
 	protectedAdminRoutes.Use(service.Authentication())
 
+	// Saved (favourited) routes/stops for the current user.
 	protectedUserRoutes.GET("/stops", service.GetStops)
 	protectedUserRoutes.GET("/routes", service.GetRoutes)
 	protectedUserRoutes.GET("/inbox", service.FetchInbox)
+
+	// Catalogue: everything a user can browse/discover.
+	protectedUserRoutes.GET("/catalog/stops", service.ListStops)
+	protectedUserRoutes.GET("/catalog/routes", service.ListRoutes)
+	protectedUserRoutes.GET("/catalog/route", service.GetRouteDetails)
+	protectedUserRoutes.GET("/catalog/rides", service.ListRides)
+
+	// Ride lookup/tracking. GET endpoints take query parameters.
 	protectedUserRoutes.GET("/ride", service.GetRide)
 	protectedUserRoutes.GET("/find-ride-route", service.FindRideByRoute)
 	protectedUserRoutes.GET("/find-ride-stop", service.FindRideByStops)
+
 	protectedUserRoutes.POST("/notify", service.SetRideNotification)
+	protectedUserRoutes.DELETE("/notify", service.CancelRideNotification)
+
 	protectedUserRoutes.PUT("/save-route", service.SaveRoute)
 	protectedUserRoutes.PUT("/save-stop", service.SaveStop)
 	protectedUserRoutes.DELETE("/rem-route", service.RemoveRoute)
 	protectedUserRoutes.DELETE("/rem-stop", service.RemoveStop)
 	protectedUserRoutes.DELETE("/del-msg", service.DeleteMsg)
 
+	protectedAdminRoutes.POST("/create-bus", service.CreateBus)
+	protectedAdminRoutes.DELETE("/del-bus", service.DeleteBus)
 	protectedAdminRoutes.POST("/create-ride", service.CreateRide)
 	protectedAdminRoutes.POST("/create-route", service.CreateRoute)
 	protectedAdminRoutes.POST("/create-stop", service.CreateStop)

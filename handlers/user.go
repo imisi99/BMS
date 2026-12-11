@@ -4,8 +4,9 @@ package handlers
 import (
 	"log"
 	"net/http"
+	"sort"
+	"time"
 
-	"BMS/core"
 	"BMS/model"
 	"BMS/schemas"
 
@@ -15,7 +16,7 @@ import (
 func (s *Service) AddUser(ctx *gin.Context) {
 	var payload schemas.AddUser
 
-	if err := ctx.BindJSON(payload); err != nil {
+	if err := ctx.BindJSON(&payload); err != nil {
 		ctx.JSON(http.StatusUnprocessableEntity, gin.H{"msg": "Failed to parse the payload."})
 		return
 	}
@@ -34,8 +35,7 @@ func (s *Service) AddUser(ctx *gin.Context) {
 	}
 
 	if err := s.DB.AddUser(&user); err != nil {
-		cm := err.(*core.CustomError)
-		ctx.JSON(cm.Code, gin.H{"msg": cm.Message})
+		respondError(ctx, err)
 		return
 	}
 
@@ -61,8 +61,7 @@ func (s *Service) VerifyUser(ctx *gin.Context) {
 
 	token, err := s.Authorization(payload)
 	if err != nil {
-		cm := err.(*core.CustomError)
-		ctx.JSON(cm.Code, gin.H{"msg": cm.Message})
+		respondError(ctx, err)
 		return
 	}
 	ctx.JSON(http.StatusOK, gin.H{"token": token})
@@ -72,8 +71,7 @@ func (s *Service) SaveRoute(ctx *gin.Context) {
 	uid := ctx.GetString("userID")
 	purpose := ctx.GetString("purpose")
 	if err := s.VerifyAuth(uid, purpose); err != nil {
-		cm := err.(*core.CustomError)
-		ctx.JSON(cm.Code, gin.H{"msg": cm.Message})
+		respondError(ctx, err)
 		return
 	}
 
@@ -84,8 +82,7 @@ func (s *Service) SaveRoute(ctx *gin.Context) {
 	}
 
 	if err := s.DB.SaveRoute(uid, payload.RouteID); err != nil {
-		cm := err.(*core.CustomError)
-		ctx.JSON(cm.Code, gin.H{"msg": cm.Message})
+		respondError(ctx, err)
 		return
 	}
 
@@ -96,8 +93,7 @@ func (s *Service) SaveStop(ctx *gin.Context) {
 	uid := ctx.GetString("userID")
 	purpose := ctx.GetString("purpose")
 	if err := s.VerifyAuth(uid, purpose); err != nil {
-		cm := err.(*core.CustomError)
-		ctx.JSON(cm.Code, gin.H{"msg": cm.Message})
+		respondError(ctx, err)
 		return
 	}
 
@@ -108,8 +104,7 @@ func (s *Service) SaveStop(ctx *gin.Context) {
 	}
 
 	if err := s.DB.SaveStop(uid, payload.StopID); err != nil {
-		cm := err.(*core.CustomError)
-		ctx.JSON(cm.Code, gin.H{"msg": cm.Message})
+		respondError(ctx, err)
 		return
 	}
 
@@ -120,26 +115,28 @@ func (s *Service) GetRoutes(ctx *gin.Context) {
 	uid := ctx.GetString("userID")
 	purpose := ctx.GetString("purpose")
 	if err := s.VerifyAuth(uid, purpose); err != nil {
-		cm := err.(*core.CustomError)
-		ctx.JSON(cm.Code, gin.H{"msg": cm.Message})
+		respondError(ctx, err)
 		return
 	}
 
 	var user model.User
 	if err := s.DB.GetRoutes(uid, &user); err != nil {
-		cm := err.(*core.CustomError)
-		ctx.JSON(cm.Code, gin.H{"msg": cm.Message})
+		respondError(ctx, err)
 		return
 	}
 
 	var routes []schemas.ViewSavedRoutes
 	for _, route := range user.Routes {
-		routes = append(routes, schemas.ViewSavedRoutes{
+		sort.Slice(route.Stops, func(i, j int) bool { return route.Stops[i].Position < route.Stops[j].Position })
+		view := schemas.ViewSavedRoutes{
 			RouteID: route.ID,
 			Name:    route.Name,
-			Start:   route.Stops[0].Stop.Name,
-			Stop:    route.Stops[len(route.Stops)-1].Stop.Name,
-		})
+		}
+		if len(route.Stops) > 0 {
+			view.Start = route.Stops[0].Stop.Name
+			view.Stop = route.Stops[len(route.Stops)-1].Stop.Name
+		}
+		routes = append(routes, view)
 	}
 
 	ctx.JSON(http.StatusOK, gin.H{"routes": routes})
@@ -149,15 +146,13 @@ func (s *Service) GetStops(ctx *gin.Context) {
 	uid := ctx.GetString("userID")
 	purpose := ctx.GetString("purpose")
 	if err := s.VerifyAuth(uid, purpose); err != nil {
-		cm := err.(*core.CustomError)
-		ctx.JSON(cm.Code, gin.H{"msg": cm.Message})
+		respondError(ctx, err)
 		return
 	}
 
 	var user model.User
 	if err := s.DB.GetStops(uid, &user); err != nil {
-		cm := err.(*core.CustomError)
-		ctx.JSON(cm.Code, gin.H{"msg": cm.Message})
+		respondError(ctx, err)
 		return
 	}
 
@@ -176,8 +171,7 @@ func (s *Service) RemoveRoute(ctx *gin.Context) {
 	uid := ctx.GetString("userID")
 	purpose := ctx.GetString("purpose")
 	if err := s.VerifyAuth(uid, purpose); err != nil {
-		cm := err.(*core.CustomError)
-		ctx.JSON(cm.Code, gin.H{"msg": cm.Message})
+		respondError(ctx, err)
 		return
 	}
 
@@ -188,8 +182,7 @@ func (s *Service) RemoveRoute(ctx *gin.Context) {
 	}
 
 	if err := s.DB.RemoveRoute(uid, payload.RouteID); err != nil {
-		cm := err.(*core.CustomError)
-		ctx.JSON(cm.Code, gin.H{"msg": cm.Message})
+		respondError(ctx, err)
 		return
 	}
 
@@ -200,8 +193,7 @@ func (s *Service) RemoveStop(ctx *gin.Context) {
 	uid := ctx.GetString("userID")
 	purpose := ctx.GetString("purpose")
 	if err := s.VerifyAuth(uid, purpose); err != nil {
-		cm := err.(*core.CustomError)
-		ctx.JSON(cm.Code, gin.H{"msg": cm.Message})
+		respondError(ctx, err)
 		return
 	}
 
@@ -212,8 +204,7 @@ func (s *Service) RemoveStop(ctx *gin.Context) {
 	}
 
 	if err := s.DB.RemoveStop(uid, payload.StopID); err != nil {
-		cm := err.(*core.CustomError)
-		ctx.JSON(cm.Code, gin.H{"msg": cm.Message})
+		respondError(ctx, err)
 		return
 	}
 
@@ -221,11 +212,8 @@ func (s *Service) RemoveStop(ctx *gin.Context) {
 }
 
 func (s *Service) SetRideNotification(ctx *gin.Context) {
-	uid := ctx.GetString("userID")
-	purpose := ctx.GetString("purpose")
-	if err := s.VerifyAuth(uid, purpose); err != nil {
-		cm := err.(*core.CustomError)
-		ctx.JSON(cm.Code, gin.H{"msg": cm.Message})
+	uid, ok := s.requireAuth(ctx, false)
+	if !ok {
 		return
 	}
 
@@ -235,30 +223,61 @@ func (s *Service) SetRideNotification(ctx *gin.Context) {
 		return
 	}
 
-	if err := s.DB.VerifyRideNotify(payload.RideID); err != nil {
-		cm := err.(*core.CustomError)
-		ctx.JSON(cm.Code, gin.H{"msg": cm.Message})
+	if payload.Notify < 0 {
+		ctx.JSON(http.StatusBadRequest, gin.H{"msg": "notify must be >= 0."})
 		return
 	}
 
-	s.Notification.NotifyRide(payload.RideID, payload.StopID, uid, payload.Notify)
+	var err error
+	if s.Notification != nil {
+		err = s.Notification.NotifyRide(payload.RideID, payload.StopID, uid, payload.Notify)
+	} else {
+		err = s.DB.AddRideNotification(&model.RideNotification{
+			UserID: uid,
+			RideID: payload.RideID,
+			StopID: payload.StopID,
+			Notify: payload.Notify,
+		})
+	}
+	if err != nil {
+		respondError(ctx, err)
+		return
+	}
 
 	ctx.JSON(http.StatusOK, gin.H{"msg": "Notification set successfully."})
+}
+
+func (s *Service) CancelRideNotification(ctx *gin.Context) {
+	uid, ok := s.requireAuth(ctx, false)
+	if !ok {
+		return
+	}
+
+	var payload schemas.CancelRideNotify
+	if err := ctx.BindJSON(&payload); err != nil {
+		ctx.JSON(http.StatusUnprocessableEntity, gin.H{"msg": "Failed to parse payload."})
+		return
+	}
+
+	if err := s.DB.CancelRideNotification(uid, payload.RideID, payload.StopID); err != nil {
+		respondError(ctx, err)
+		return
+	}
+
+	ctx.JSON(http.StatusOK, gin.H{"msg": "Notification cancelled successfully."})
 }
 
 func (s *Service) FetchInbox(ctx *gin.Context) {
 	uid := ctx.GetString("userID")
 	purpose := ctx.GetString("purpose")
 	if err := s.VerifyAuth(uid, purpose); err != nil {
-		cm := err.(*core.CustomError)
-		ctx.JSON(cm.Code, gin.H{"msg": cm.Message})
+		respondError(ctx, err)
 		return
 	}
 
 	var user model.User
 	if err := s.DB.FetchInbox(uid, &user); err != nil {
-		cm := err.(*core.CustomError)
-		ctx.JSON(cm.Code, gin.H{"msg": cm.Message})
+		respondError(ctx, err)
 		return
 	}
 
@@ -267,7 +286,7 @@ func (s *Service) FetchInbox(ctx *gin.Context) {
 		inbox = append(inbox, schemas.ViewInbox{
 			MsgID: msg.ID,
 			Msg:   msg.Msg,
-			Rec:   msg.CreatedAt.Format(""),
+			Rec:   msg.CreatedAt.Format(time.RFC3339),
 		})
 	}
 
@@ -278,8 +297,7 @@ func (s *Service) DeleteMsg(ctx *gin.Context) {
 	uid := ctx.GetString("userID")
 	purpose := ctx.GetString("purpose")
 	if err := s.VerifyAuth(uid, purpose); err != nil {
-		cm := err.(*core.CustomError)
-		ctx.JSON(cm.Code, gin.H{"msg": cm.Message})
+		respondError(ctx, err)
 		return
 	}
 
@@ -290,8 +308,7 @@ func (s *Service) DeleteMsg(ctx *gin.Context) {
 	}
 
 	if err := s.DB.DeleteMsg(uid, payload.MsgID); err != nil {
-		cm := err.(*core.CustomError)
-		ctx.JSON(cm.Code, gin.H{"msg": cm.Message})
+		respondError(ctx, err)
 		return
 	}
 

@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"errors"
 	"net/http"
 	"os"
 	"strings"
@@ -23,10 +24,38 @@ var (
 )
 
 type JWTClaims struct {
-	UserID  string
-	Purpose string
-	Admin   bool
+	UserID  string `json:"user_id"`
+	Purpose string `json:"purpose"`
+	Admin   bool   `json:"admin"`
 	jwt.RegisteredClaims
+}
+
+// respondError writes err as a JSON error, unwrapping core.CustomError.
+func respondError(ctx *gin.Context, err error) {
+	var cm *core.CustomError
+	if errors.As(err, &cm) {
+		ctx.JSON(cm.Code, gin.H{"msg": cm.Message})
+		return
+	}
+	ctx.JSON(http.StatusInternalServerError, gin.H{"msg": "server error."})
+}
+
+// requireAuth verifies the JWT claims set by Authentication middleware.
+// When admin is true the caller must also hold the admin claim.
+func (s *Service) requireAuth(ctx *gin.Context, admin bool) (string, bool) {
+	uid := ctx.GetString("userID")
+	purpose := ctx.GetString("purpose")
+	var err error
+	if admin {
+		err = s.VerifyAdminAuth(uid, purpose, ctx.GetBool("admin"))
+	} else {
+		err = s.VerifyAuth(uid, purpose)
+	}
+	if err != nil {
+		respondError(ctx, err)
+		return "", false
+	}
+	return uid, true
 }
 
 func (s *Service) HashPassword(password string) (string, error) {
@@ -106,8 +135,12 @@ func (s *Service) Authentication() gin.HandlerFunc {
 
 		payload, err := s.VerifyJWT(parts[1])
 		if err != nil {
-			cm := err.(*core.CustomError)
-			ctx.AbortWithStatusJSON(cm.Code, gin.H{"msg": cm.Message})
+			var cm *core.CustomError
+			if errors.As(err, &cm) {
+				ctx.AbortWithStatusJSON(cm.Code, gin.H{"msg": cm.Message})
+			} else {
+				ctx.AbortWithStatusJSON(http.StatusBadRequest, gin.H{"msg": "Invalid token!"})
+			}
 			return
 		}
 

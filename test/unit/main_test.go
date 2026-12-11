@@ -1,8 +1,15 @@
 package unit
 
 import (
+	"bytes"
+	"encoding/json"
+	"fmt"
+	"net/http"
+	"net/http/httptest"
 	"os"
+	"strings"
 	"testing"
+	"time"
 
 	"BMS/core"
 	"BMS/handlers"
@@ -14,24 +21,71 @@ import (
 	"gorm.io/gorm/logger"
 )
 
-var router *gin.Engine
-
-type seed struct {
-	RouteID, Stop1ID, Stop2ID, AdminID string
+type Token struct {
+	Token string `json:"token"`
 }
 
-func getTestDB(t *testing.T) *core.GormDB {
+type testEnv struct {
+	router     *gin.Engine
+	db         *core.GormDB
+	adminID    string
+	adminToken string
+	userID     string
+	userToken  string
+	stop1ID    string
+	stop2ID    string
+	stop3ID    string
+	routeID    string
+	busID      string
+}
+
+func (e *testEnv) do(t *testing.T, method, path, token string, body any) *httptest.ResponseRecorder {
 	t.Helper()
-	db, _ := gorm.Open(sqlite.Open(":memory:"), &gorm.Config{Logger: logger.Default.LogMode(logger.Silent)})
+	var buf *bytes.Buffer
+	if body != nil {
+		b, err := json.Marshal(body)
+		if err != nil {
+			t.Fatalf("marshal body: %v", err)
+		}
+		buf = bytes.NewBuffer(b)
+	} else {
+		buf = &bytes.Buffer{}
+	}
+	req, _ := http.NewRequest(method, path, buf)
+	req.Header.Set("Content-Type", "application/json")
+	if token != "" {
+		req.Header.Set("Authorization", "Bearer "+token)
+	}
+	w := httptest.NewRecorder()
+	e.router.ServeHTTP(w, req)
+	return w
+}
 
-	if err := db.SetupJoinTable(&model.User{}, "Stops", &model.UserStop{}); err != nil {
+func decode[T any](t *testing.T, w *httptest.ResponseRecorder) T {
+	t.Helper()
+	var v T
+	if err := json.Unmarshal(w.Body.Bytes(), &v); err != nil {
+		t.Fatalf("decode response %q: %v", w.Body.String(), err)
+	}
+	return v
+}
+
+func setupEnv(t *testing.T) *testEnv {
+	t.Helper()
+	gin.SetMode(gin.TestMode)
+
+	dsn := fmt.Sprintf("file:%s?mode=memory&cache=shared&_foreign_keys=on", strings.ReplaceAll(t.Name(), "/", "_"))
+	gdb, err := gorm.Open(sqlite.Open(dsn), &gorm.Config{Logger: logger.Default.LogMode(logger.Silent)})
+	if err != nil {
 		t.Fatal(err)
 	}
-	if err := db.SetupJoinTable(&model.User{}, "Routes", &model.UserRoute{}); err != nil {
+	if err := gdb.SetupJoinTable(&model.User{}, "Stops", &model.UserStop{}); err != nil {
 		t.Fatal(err)
 	}
-
-	if err := db.AutoMigrate(
+	if err := gdb.SetupJoinTable(&model.User{}, "Routes", &model.UserRoute{}); err != nil {
+		t.Fatal(err)
+	}
+	if err := gdb.AutoMigrate(
 		&model.User{},
 		&model.Bus{},
 		&model.Ride{},
@@ -39,54 +93,69 @@ func getTestDB(t *testing.T) *core.GormDB {
 		&model.Stop{},
 		&model.RouteStop{},
 		&model.Messages{},
+		&model.RideNotification{},
 	); err != nil {
 		t.Fatal(err)
 	}
 
-	return core.NewGormDB(db)
-}
+	db := core.NewGormDB(gdb)
+	svc := handlers.NewService(db)
 
-func seedData(t *testing.T, db *core.GormDB) seed {
-	t.Helper()
-	svc := &handlers.Service{}
-	hash, err := svc.HashPassword("Password")
+	stop1 := &model.Stop{Name: "Stop1", Longitude: 3.10, Latitude: 6.10}
+	stop2 := &model.Stop{Name: "Stop2", Longitude: 3.20, Latitude: 6.20}
+	stop3 := &model.Stop{Name: "Stop3", Longitude: 3.30, Latitude: 6.30}
+	route := &model.Route{Name: "Route1"}
+	bus := &model.Bus{Capacity: 40, License: "ABC-123"}
+
+	hash, err := svc.HashPassword("Password1")
 	if err != nil {
 		t.Fatal(err)
 	}
+	admin := &model.User{FullName: "Admin User", UserName: "admin1", Email: "admin@example.com", Password: hash, Admin: true}
+	passenger := &model.User{FullName: "Regular User", UserName: "rider1", Email: "rider@example.com", Password: hash}
 
-	stop1 := &model.Stop{Name: "Stop1", Longitude: 56.454, Latitude: 54.545}
-	stop2 := &model.Stop{Name: "Stop2", Longitude: 65.475, Latitude: 57.44}
-	route := &model.Route{Name: "Route1"}
-	admin := &model.User{
-		FullName: "Isong Imisioluwa", UserName: "Knightmare",
-		Email: "isongrichard234@gmail.com", Password: hash, Admin: true,
-	}
-
-	for _, v := range []any{stop1, stop2, route, admin} {
+	for _, v := range []any{stop1, stop2, stop3, route, bus, admin, passenger} {
 		if err := db.DB.Create(v).Error; err != nil {
 			t.Fatal(err)
 		}
 	}
 
-	rs := []*model.RouteStop{
+	links := []*model.RouteStop{
 		{RouteID: route.ID, Position: 1, StopID: stop1.ID},
 		{RouteID: route.ID, Position: 2, StopID: stop2.ID},
+		{RouteID: route.ID, Position: 3, StopID: stop3.ID},
 	}
-	if err := db.DB.Create(&rs).Error; err != nil {
+	if err := db.DB.Create(&links).Error; err != nil {
 		t.Fatal(err)
 	}
 
-	return seed{route.ID, stop1.ID, stop2.ID, admin.ID}
-}
+	adminToken, err := svc.GenerateJWT(admin.ID, "login", true, time.Hour*24)
+	if err != nil {
+		t.Fatal(err)
+	}
+	userToken, err := svc.GenerateJWT(passenger.ID, "login", false, time.Hour*24)
+	if err != nil {
+		t.Fatal(err)
+	}
 
-func getTestRouter(service *handlers.Service) *gin.Engine {
-	gin.SetMode(gin.TestMode)
-	router := gin.Default()
-	handlers.SetupHandler(router, service)
-	return router
+	router := gin.New()
+	handlers.SetupHandler(router, svc)
+
+	return &testEnv{
+		router:     router,
+		db:         db,
+		adminID:    admin.ID,
+		adminToken: adminToken,
+		userID:     passenger.ID,
+		userToken:  userToken,
+		stop1ID:    stop1.ID,
+		stop2ID:    stop2.ID,
+		stop3ID:    stop3.ID,
+		routeID:    route.ID,
+		busID:      bus.ID,
+	}
 }
 
 func TestMain(m *testing.M) {
-	code := m.Run()
-	os.Exit(code)
+	os.Exit(m.Run())
 }
