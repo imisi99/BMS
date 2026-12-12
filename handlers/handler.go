@@ -2,11 +2,32 @@ package handlers
 
 import (
 	"net/http"
+	"os"
 
 	"BMS/core"
 
 	"github.com/gin-gonic/gin"
 )
+
+// corsMiddleware allows browser clients (the web app) on other origins to
+// call the API. Origin defaults to "*" (the API uses Bearer tokens, not
+// cookies) and can be restricted with the CORS_ORIGIN env var.
+func corsMiddleware() gin.HandlerFunc {
+	origin := os.Getenv("CORS_ORIGIN")
+	if origin == "" {
+		origin = "*"
+	}
+	return func(ctx *gin.Context) {
+		ctx.Header("Access-Control-Allow-Origin", origin)
+		ctx.Header("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS")
+		ctx.Header("Access-Control-Allow-Headers", "Origin, Content-Type, Authorization")
+		if ctx.Request.Method == http.MethodOptions {
+			ctx.AbortWithStatus(http.StatusNoContent)
+			return
+		}
+		ctx.Next()
+	}
+}
 
 type Service struct {
 	DB           core.DB
@@ -18,6 +39,8 @@ func NewService(db core.DB) *Service {
 }
 
 func SetupHandler(router *gin.Engine, service *Service) {
+	router.Use(corsMiddleware())
+
 	router.GET("/", func(ctx *gin.Context) {
 		ctx.JSON(http.StatusOK, gin.H{"message": "APP is up and running."})
 	})
@@ -45,6 +68,7 @@ func SetupHandler(router *gin.Engine, service *Service) {
 	protectedUserRoutes.GET("/catalog/routes", service.ListRoutes)
 	protectedUserRoutes.GET("/catalog/route", service.GetRouteDetails)
 	protectedUserRoutes.GET("/catalog/rides", service.ListRides)
+	protectedUserRoutes.GET("/catalog/buses", service.ListBuses)
 
 	// Ride lookup/tracking. GET endpoints take query parameters.
 	protectedUserRoutes.GET("/ride", service.GetRide)

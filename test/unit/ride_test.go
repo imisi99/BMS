@@ -159,6 +159,25 @@ func TestFindRidesByStops(t *testing.T) {
 	}
 }
 
+func TestListBusesCatalog(t *testing.T) {
+	env := setupEnv(t)
+
+	w := env.do(t, http.MethodGet, "/api/user/catalog/buses", env.userToken, nil)
+	if w.Code != http.StatusOK {
+		t.Fatalf("catalog buses: got %d, body %s", w.Code, w.Body.String())
+	}
+	buses := decode[struct {
+		Buses []struct {
+			ID       string `json:"id"`
+			Capacity int    `json:"capacity"`
+			License  string `json:"license"`
+		} `json:"buses"`
+	}](t, w)
+	if len(buses.Buses) != 1 || buses.Buses[0].ID != env.busID || buses.Buses[0].License != "ABC-123" {
+		t.Fatalf("catalog buses: %+v", buses.Buses)
+	}
+}
+
 func TestListRidesCatalog(t *testing.T) {
 	env := setupEnv(t)
 	rideID := createRide(t, env)

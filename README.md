@@ -23,6 +23,7 @@ Environment variables:
 | `PORT` | `8080` | HTTP listen port |
 | `DB_PATH` | `bms.db` | SQLite database file |
 | `JWTSecret` | insecure dev fallback (warns) | JWT signing secret — set this in production |
+| `CORS_ORIGIN` | `*` | Allowed browser origin for the web app (`*` is fine while the API uses Bearer tokens, not cookies) |
 | `ADMIN_USERNAME` / `ADMIN_PASSWORD` / `ADMIN_EMAIL` / `ADMIN_FULLNAME` | — | Seeds an admin user on startup if one with that username/email doesn't exist (signup only creates regular users) |
 
 ## Basic flow
@@ -52,7 +53,7 @@ Public: `POST /signup`, `POST /login`, `GET /health`.
 
 User (`Authorization: Bearer <token>` required):
 
-- `GET /api/user/catalog/stops|routes|rides`, `GET /api/user/catalog/route?route_id=`
+- `GET /api/user/catalog/stops|routes|rides|buses`, `GET /api/user/catalog/route?route_id=`
 - `GET /api/user/routes` / `GET /api/user/stops` — saved items; `PUT save-route|save-stop`, `DELETE rem-route|rem-stop`
 - `GET /api/user/ride?ride_id=`, `GET /api/user/find-ride-route?route_id=`, `GET /api/user/find-ride-stop?start_id=&stop_id=`
 - `POST /api/user/notify` (subscribe), `DELETE /api/user/notify` (cancel)
@@ -61,6 +62,23 @@ User (`Authorization: Bearer <token>` required):
 Admin (admin token required): `POST|PUT|DELETE` under `/api/admin/` for
 `create-stop`/`update-stop`/`del-stop`, `create-route`/`update-route`/`del-route`,
 `create-bus`/`del-bus`, `create-ride`/`update-ride`.
+
+## Clients (same repo)
+
+- **`web/`** — React + Vite + TypeScript passenger app with a Leaflet live-tracking
+  map and an admin panel (create stops/buses/routes/rides, driver ride updates).
+  ```bash
+  cd web && npm install && npm run dev   # http://localhost:5173
+  ```
+  Configure the API location with `web/.env` (`VITE_API_BASE_URL`, see `web/.env.example`).
+- **`mobile/`** — Expo (React Native) passenger app: catalogue, ride search,
+  live ride polling, arrival alerts, saved items and inbox. Admin/driver
+  operations are done from the web app for now.
+  ```bash
+  cd mobile && npm install && npx expo start
+  ```
+  Defaults to `10.0.2.2:8080` on Android emulators and `localhost:8080` elsewhere;
+  on a physical phone set `EXPO_PUBLIC_API_BASE_URL=http://<your-lan-ip>:8080`.
 
 ## Tests
 

@@ -31,6 +31,7 @@ type DB interface {
 	GetAllStops(stops *[]model.Stop) error
 	GetAllRoutes(routes *[]model.Route) error
 	GetAllRides(rides *[]model.Ride) error
+	GetAllBuses(buses *[]model.Bus) error
 
 	GetRoutes(uid string, user *model.User) error
 	GetStops(uid string, user *model.User) error
@@ -303,6 +304,13 @@ func (db *GormDB) GetAllRoutes(routes *[]model.Route) error {
 	}
 	if err := db.loadStops(*routes); err != nil {
 		return serverErr("fetch route stops", err)
+	}
+	return nil
+}
+
+func (db *GormDB) GetAllBuses(buses *[]model.Bus) error {
+	if err := db.DB.Order("license ASC").Find(buses).Error; err != nil {
+		return serverErr("fetch buses", err)
 	}
 	return nil
 }

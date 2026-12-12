@@ -33,6 +33,26 @@ func (s *Service) CreateBus(ctx *gin.Context) {
 	ctx.JSON(http.StatusCreated, gin.H{"msg": "Bus created successfully.", "id": bus.ID})
 }
 
+// ListBuses returns every bus in the catalogue.
+func (s *Service) ListBuses(ctx *gin.Context) {
+	if _, ok := s.requireAuth(ctx, false); !ok {
+		return
+	}
+
+	var buses []model.Bus
+	if err := s.DB.GetAllBuses(&buses); err != nil {
+		respondError(ctx, err)
+		return
+	}
+
+	response := make([]schemas.BusView, 0, len(buses))
+	for _, bus := range buses {
+		response = append(response, schemas.BusView{ID: bus.ID, Capacity: bus.Capacity, License: bus.License})
+	}
+
+	ctx.JSON(http.StatusOK, gin.H{"buses": response})
+}
+
 func (s *Service) DeleteBus(ctx *gin.Context) {
 	if _, ok := s.requireAuth(ctx, true); !ok {
 		return

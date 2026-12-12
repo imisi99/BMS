@@ -30,3 +30,9 @@ go.work.sum
 # Editor/IDE
 # .idea/
 # .vscode/
+
+# Node (web/ and mobile/ clients)
+node_modules/
+dist/
+.expo/
+web-build/

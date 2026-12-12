@@ -1,0 +1,18 @@
+{
+  "expo": {
+    "name": "BMS",
+    "slug": "bms-mobile",
+    "version": "0.1.0",
+    "scheme": "bms",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "platforms": ["ios", "android", "web"],
+    "ios": {
+      "bundleIdentifier": "com.bms.app",
+      "supportsTablet": true
+    },
+    "android": {
+      "package": "com.bms.app"
+    }
+  }
+}

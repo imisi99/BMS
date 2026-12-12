@@ -12,3 +12,9 @@ type CreateBus struct {
 type DeleteBus struct {
 	BusID string `json:"busid" binding:"required"`
 }
+
+type BusView struct {
+	ID       string `json:"id"`
+	Capacity int    `json:"capacity"`
+	License  string `json:"license"`
+}
