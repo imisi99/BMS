@@ -24,6 +24,7 @@ Environment variables:
 | `DB_PATH` | `bms.db` | SQLite database file |
 | `JWTSecret` | insecure dev fallback (warns) | JWT signing secret — set this in production |
 | `CORS_ORIGIN` | `*` | Allowed browser origin for the web app (`*` is fine while the API uses Bearer tokens, not cookies) |
+| `DISABLE_SWAGGER` | — | Set to any value to disable the Swagger UI/docs routes |
 | `ADMIN_USERNAME` / `ADMIN_PASSWORD` / `ADMIN_EMAIL` / `ADMIN_FULLNAME` | — | Seeds an admin user on startup if one with that username/email doesn't exist (signup only creates regular users) |
 
 ## Basic flow
@@ -45,6 +46,25 @@ curl -X POST localhost:8080/api/user/notify -H "Authorization: Bearer <token>" \
 curl -X PUT localhost:8080/api/admin/update-ride -H "Authorization: Bearer <adminToken>" \
   -d '{"rideid":"<rideId>","capacity":12,"longitude":3.35,"latitude":6.35,"nextstopid":"<stopId>"}'
 curl localhost:8080/api/user/inbox -H "Authorization: Bearer <token>"
+```
+
+## API documentation (Swagger UI)
+
+Interactive docs are generated from the swag annotations on the handlers
+(`github.com/swaggo/swag` + `gin-swagger`, the standard Gin setup) and
+served by the API itself:
+
+- **UI:** `http://localhost:8080/swagger/index.html` (try-it-out included)
+- **Raw spec:** `http://localhost:8080/swagger/doc.json` (also in `docs/swagger.json` / `docs/swagger.yaml`)
+- **Auth:** click **Authorize** and enter `Bearer <JWT>` (from `/login` or `/signup`)
+- **Disable:** start the server with `DISABLE_SWAGGER=1`
+
+After adding/changing an endpoint, its annotations (`@Summary`, `@Param`,
+`@Success`, `@Router`, … above the handler), or a request schema, regenerate
+the committed spec in `docs/`:
+
+```bash
+go run github.com/swaggo/swag/cmd/swag@latest init -g main.go
 ```
 
 ## API summary

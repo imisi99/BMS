@@ -13,6 +13,17 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
+// Register a new passenger account (returns a JWT)
+// @Description Register a new passenger account (returns a JWT)
+// @Tags Auth
+// @Accept json
+// @Produce json
+// @Param payload body schemas.AddUser true "Request payload"
+// @Success 200 {object} map[string]interface{} "Success"
+// @Failure 400 {object} map[string]interface{} "Error"
+// @Failure 422 {object} map[string]interface{} "Error"
+// @Failure 500 {object} map[string]interface{} "Error"
+// @Router /signup [post]
 func (s *Service) AddUser(ctx *gin.Context) {
 	var payload schemas.AddUser
 
@@ -49,6 +60,18 @@ func (s *Service) AddUser(ctx *gin.Context) {
 	ctx.JSON(http.StatusOK, gin.H{"msg": "User created successfully.", "token": token})
 }
 
+// Log in with username/email and password (returns a JWT)
+// @Description Log in with username/email and password (returns a JWT)
+// @Tags Auth
+// @Accept json
+// @Produce json
+// @Param payload body schemas.VerifyUser true "Request payload"
+// @Success 200 {object} map[string]interface{} "Success"
+// @Failure 400 {object} map[string]interface{} "Error"
+// @Failure 404 {object} map[string]interface{} "Error"
+// @Failure 422 {object} map[string]interface{} "Error"
+// @Failure 500 {object} map[string]interface{} "Error"
+// @Router /login [post]
 func (s *Service) VerifyUser(ctx *gin.Context) {
 	var payload schemas.VerifyUser
 
@@ -67,6 +90,18 @@ func (s *Service) VerifyUser(ctx *gin.Context) {
 	ctx.JSON(http.StatusOK, gin.H{"token": token})
 }
 
+// Save a route to the user's favourites
+// @Description Save a route to the user's favourites
+// @Tags Saved
+// @Accept json
+// @Produce json
+// @Security BearerAuth
+// @Param payload body schemas.UpdateRoute true "Request payload"
+// @Success 200 {object} map[string]interface{} "Success"
+// @Failure 400 {object} map[string]interface{} "Error"
+// @Failure 401 {object} map[string]interface{} "Error"
+// @Failure 500 {object} map[string]interface{} "Error"
+// @Router /api/user/save-route [put]
 func (s *Service) SaveRoute(ctx *gin.Context) {
 	uid := ctx.GetString("userID")
 	purpose := ctx.GetString("purpose")
@@ -89,6 +124,18 @@ func (s *Service) SaveRoute(ctx *gin.Context) {
 	ctx.JSON(http.StatusOK, gin.H{"msg": "Route saved successfully."})
 }
 
+// Save a stop to the user's favourites
+// @Description Save a stop to the user's favourites
+// @Tags Saved
+// @Accept json
+// @Produce json
+// @Security BearerAuth
+// @Param payload body schemas.UpdateStop true "Request payload"
+// @Success 200 {object} map[string]interface{} "Success"
+// @Failure 400 {object} map[string]interface{} "Error"
+// @Failure 401 {object} map[string]interface{} "Error"
+// @Failure 500 {object} map[string]interface{} "Error"
+// @Router /api/user/save-stop [put]
 func (s *Service) SaveStop(ctx *gin.Context) {
 	uid := ctx.GetString("userID")
 	purpose := ctx.GetString("purpose")
@@ -111,6 +158,17 @@ func (s *Service) SaveStop(ctx *gin.Context) {
 	ctx.JSON(http.StatusOK, gin.H{"msg": "Stop saved successfully."})
 }
 
+// List the user's saved routes (with first/last stop names)
+// @Description List the user's saved routes (with first/last stop names)
+// @Tags Saved
+// @Accept json
+// @Produce json
+// @Security BearerAuth
+// @Success 200 {object} map[string]interface{} "Success"
+// @Failure 400 {object} map[string]interface{} "Error"
+// @Failure 401 {object} map[string]interface{} "Error"
+// @Failure 500 {object} map[string]interface{} "Error"
+// @Router /api/user/routes [get]
 func (s *Service) GetRoutes(ctx *gin.Context) {
 	uid := ctx.GetString("userID")
 	purpose := ctx.GetString("purpose")
@@ -142,6 +200,17 @@ func (s *Service) GetRoutes(ctx *gin.Context) {
 	ctx.JSON(http.StatusOK, gin.H{"routes": routes})
 }
 
+// List the user's saved stops
+// @Description List the user's saved stops
+// @Tags Saved
+// @Accept json
+// @Produce json
+// @Security BearerAuth
+// @Success 200 {object} map[string]interface{} "Success"
+// @Failure 400 {object} map[string]interface{} "Error"
+// @Failure 401 {object} map[string]interface{} "Error"
+// @Failure 500 {object} map[string]interface{} "Error"
+// @Router /api/user/stops [get]
 func (s *Service) GetStops(ctx *gin.Context) {
 	uid := ctx.GetString("userID")
 	purpose := ctx.GetString("purpose")
@@ -167,6 +236,18 @@ func (s *Service) GetStops(ctx *gin.Context) {
 	ctx.JSON(http.StatusOK, gin.H{"stops": stops})
 }
 
+// Remove a route from the user's favourites
+// @Description Remove a route from the user's favourites
+// @Tags Saved
+// @Accept json
+// @Produce json
+// @Security BearerAuth
+// @Param payload body schemas.UpdateRoute true "Request payload"
+// @Success 200 {object} map[string]interface{} "Success"
+// @Failure 400 {object} map[string]interface{} "Error"
+// @Failure 401 {object} map[string]interface{} "Error"
+// @Failure 500 {object} map[string]interface{} "Error"
+// @Router /api/user/rem-route [delete]
 func (s *Service) RemoveRoute(ctx *gin.Context) {
 	uid := ctx.GetString("userID")
 	purpose := ctx.GetString("purpose")
@@ -189,6 +270,18 @@ func (s *Service) RemoveRoute(ctx *gin.Context) {
 	ctx.JSON(http.StatusOK, gin.H{"msg": "Route removed successfully."})
 }
 
+// Remove a stop from the user's favourites
+// @Description Remove a stop from the user's favourites
+// @Tags Saved
+// @Accept json
+// @Produce json
+// @Security BearerAuth
+// @Param payload body schemas.UpdateStop true "Request payload"
+// @Success 200 {object} map[string]interface{} "Success"
+// @Failure 400 {object} map[string]interface{} "Error"
+// @Failure 401 {object} map[string]interface{} "Error"
+// @Failure 500 {object} map[string]interface{} "Error"
+// @Router /api/user/rem-stop [delete]
 func (s *Service) RemoveStop(ctx *gin.Context) {
 	uid := ctx.GetString("userID")
 	purpose := ctx.GetString("purpose")
@@ -211,6 +304,18 @@ func (s *Service) RemoveStop(ctx *gin.Context) {
 	ctx.JSON(http.StatusOK, gin.H{"msg": "Stop removed successfully."})
 }
 
+// Subscribe to an arrival alert: notify this user when the ride is within `notify` stops of the given stop
+// @Description Subscribe to an arrival alert: notify this user when the ride is within `notify` stops of the given stop
+// @Tags Notifications
+// @Accept json
+// @Produce json
+// @Security BearerAuth
+// @Param payload body schemas.SetNotificationRide true "Request payload"
+// @Success 200 {object} map[string]interface{} "Success"
+// @Failure 400 {object} map[string]interface{} "Error"
+// @Failure 401 {object} map[string]interface{} "Error"
+// @Failure 500 {object} map[string]interface{} "Error"
+// @Router /api/user/notify [post]
 func (s *Service) SetRideNotification(ctx *gin.Context) {
 	uid, ok := s.requireAuth(ctx, false)
 	if !ok {
@@ -247,6 +352,18 @@ func (s *Service) SetRideNotification(ctx *gin.Context) {
 	ctx.JSON(http.StatusOK, gin.H{"msg": "Notification set successfully."})
 }
 
+// Cancel an arrival-alert subscription
+// @Description Cancel an arrival-alert subscription
+// @Tags Notifications
+// @Accept json
+// @Produce json
+// @Security BearerAuth
+// @Param payload body schemas.CancelRideNotify true "Request payload"
+// @Success 200 {object} map[string]interface{} "Success"
+// @Failure 400 {object} map[string]interface{} "Error"
+// @Failure 401 {object} map[string]interface{} "Error"
+// @Failure 500 {object} map[string]interface{} "Error"
+// @Router /api/user/notify [delete]
 func (s *Service) CancelRideNotification(ctx *gin.Context) {
 	uid, ok := s.requireAuth(ctx, false)
 	if !ok {
@@ -267,6 +384,17 @@ func (s *Service) CancelRideNotification(ctx *gin.Context) {
 	ctx.JSON(http.StatusOK, gin.H{"msg": "Notification cancelled successfully."})
 }
 
+// Fetch the user's inbox messages (arrival alerts, route/stop change notices)
+// @Description Fetch the user's inbox messages (arrival alerts, route/stop change notices)
+// @Tags Inbox
+// @Accept json
+// @Produce json
+// @Security BearerAuth
+// @Success 200 {object} map[string]interface{} "Success"
+// @Failure 400 {object} map[string]interface{} "Error"
+// @Failure 401 {object} map[string]interface{} "Error"
+// @Failure 500 {object} map[string]interface{} "Error"
+// @Router /api/user/inbox [get]
 func (s *Service) FetchInbox(ctx *gin.Context) {
 	uid := ctx.GetString("userID")
 	purpose := ctx.GetString("purpose")
@@ -293,6 +421,18 @@ func (s *Service) FetchInbox(ctx *gin.Context) {
 	ctx.JSON(http.StatusOK, gin.H{"inbox": inbox})
 }
 
+// Delete an inbox message
+// @Description Delete an inbox message
+// @Tags Inbox
+// @Accept json
+// @Produce json
+// @Security BearerAuth
+// @Param payload body schemas.DeleteMsg true "Request payload"
+// @Success 200 {object} map[string]interface{} "Success"
+// @Failure 400 {object} map[string]interface{} "Error"
+// @Failure 401 {object} map[string]interface{} "Error"
+// @Failure 500 {object} map[string]interface{} "Error"
+// @Router /api/user/del-msg [delete]
 func (s *Service) DeleteMsg(ctx *gin.Context) {
 	uid := ctx.GetString("userID")
 	purpose := ctx.GetString("purpose")

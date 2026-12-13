@@ -40,6 +40,20 @@ func viewRoute(route *model.Route) schemas.ViewRoute {
 	}
 }
 
+// Create a stop (admin only)
+// @Description Create a stop (admin only)
+// @Tags Admin · Stops & Routes
+// @Accept json
+// @Produce json
+// @Security BearerAuth
+// @Param payload body schemas.CreateStop true "Request payload"
+// @Success 201 {object} map[string]interface{} "Success"
+// @Failure 400 {object} map[string]interface{} "Error"
+// @Failure 401 {object} map[string]interface{} "Error"
+// @Failure 403 {object} map[string]interface{} "Error"
+// @Failure 422 {object} map[string]interface{} "Error"
+// @Failure 500 {object} map[string]interface{} "Error"
+// @Router /api/admin/create-stop [post]
 func (s *Service) CreateStop(ctx *gin.Context) {
 	if _, ok := s.requireAuth(ctx, true); !ok {
 		return
@@ -65,6 +79,21 @@ func (s *Service) CreateStop(ctx *gin.Context) {
 	ctx.JSON(http.StatusCreated, gin.H{"msg": "Stop Created successfully.", "stop": stop})
 }
 
+// Update a stop; users who saved it get an inbox message (admin only)
+// @Description Update a stop; users who saved it get an inbox message (admin only)
+// @Tags Admin · Stops & Routes
+// @Accept json
+// @Produce json
+// @Security BearerAuth
+// @Param payload body schemas.EditStop true "Request payload"
+// @Success 202 {object} map[string]interface{} "Success"
+// @Failure 400 {object} map[string]interface{} "Error"
+// @Failure 401 {object} map[string]interface{} "Error"
+// @Failure 403 {object} map[string]interface{} "Error"
+// @Failure 404 {object} map[string]interface{} "Error"
+// @Failure 422 {object} map[string]interface{} "Error"
+// @Failure 500 {object} map[string]interface{} "Error"
+// @Router /api/admin/update-stop [put]
 func (s *Service) EditStop(ctx *gin.Context) {
 	if _, ok := s.requireAuth(ctx, true); !ok {
 		return
@@ -91,6 +120,18 @@ func (s *Service) EditStop(ctx *gin.Context) {
 	ctx.JSON(http.StatusAccepted, gin.H{"msg": "Stop Updated successfully."})
 }
 
+// Delete a stop (admin only)
+// @Description Delete a stop (admin only)
+// @Tags Admin · Stops & Routes
+// @Accept json
+// @Produce json
+// @Security BearerAuth
+// @Param payload body schemas.UpdateStop true "Request payload"
+// @Success 200 {object} map[string]interface{} "Success"
+// @Failure 400 {object} map[string]interface{} "Error"
+// @Failure 401 {object} map[string]interface{} "Error"
+// @Failure 500 {object} map[string]interface{} "Error"
+// @Router /api/admin/del-stop [delete]
 func (s *Service) DeleteStop(ctx *gin.Context) {
 	if _, ok := s.requireAuth(ctx, true); !ok {
 		return
@@ -110,6 +151,20 @@ func (s *Service) DeleteStop(ctx *gin.Context) {
 	ctx.JSON(http.StatusOK, gin.H{"msg": "Stop Deleted successfully."})
 }
 
+// Create a route from an ordered list of stop IDs (admin only)
+// @Description Create a route from an ordered list of stop IDs (admin only)
+// @Tags Admin · Stops & Routes
+// @Accept json
+// @Produce json
+// @Security BearerAuth
+// @Param payload body schemas.CreateRoute true "Request payload"
+// @Success 201 {object} map[string]interface{} "Success"
+// @Failure 400 {object} map[string]interface{} "Error"
+// @Failure 401 {object} map[string]interface{} "Error"
+// @Failure 403 {object} map[string]interface{} "Error"
+// @Failure 422 {object} map[string]interface{} "Error"
+// @Failure 500 {object} map[string]interface{} "Error"
+// @Router /api/admin/create-route [post]
 func (s *Service) CreateRoute(ctx *gin.Context) {
 	if _, ok := s.requireAuth(ctx, true); !ok {
 		return
@@ -138,6 +193,21 @@ func (s *Service) CreateRoute(ctx *gin.Context) {
 	ctx.JSON(http.StatusCreated, gin.H{"msg": "Route Created successfully.", "id": route.ID})
 }
 
+// Rename a route and/or replace its ordered stops; users who saved it get an inbox message (admin only)
+// @Description Rename a route and/or replace its ordered stops; users who saved it get an inbox message (admin only)
+// @Tags Admin · Stops & Routes
+// @Accept json
+// @Produce json
+// @Security BearerAuth
+// @Param payload body schemas.EditRoute true "Request payload"
+// @Success 202 {object} map[string]interface{} "Success"
+// @Failure 400 {object} map[string]interface{} "Error"
+// @Failure 401 {object} map[string]interface{} "Error"
+// @Failure 403 {object} map[string]interface{} "Error"
+// @Failure 404 {object} map[string]interface{} "Error"
+// @Failure 422 {object} map[string]interface{} "Error"
+// @Failure 500 {object} map[string]interface{} "Error"
+// @Router /api/admin/update-route [put]
 func (s *Service) EditRoute(ctx *gin.Context) {
 	if _, ok := s.requireAuth(ctx, true); !ok {
 		return
@@ -169,6 +239,18 @@ func (s *Service) EditRoute(ctx *gin.Context) {
 	ctx.JSON(http.StatusAccepted, gin.H{"msg": "Route Updated successfully."})
 }
 
+// Delete a route (admin only)
+// @Description Delete a route (admin only)
+// @Tags Admin · Stops & Routes
+// @Accept json
+// @Produce json
+// @Security BearerAuth
+// @Param payload body schemas.UpdateRoute true "Request payload"
+// @Success 200 {object} map[string]interface{} "Success"
+// @Failure 400 {object} map[string]interface{} "Error"
+// @Failure 401 {object} map[string]interface{} "Error"
+// @Failure 500 {object} map[string]interface{} "Error"
+// @Router /api/admin/del-route [delete]
 func (s *Service) DeleteRoute(ctx *gin.Context) {
 	if _, ok := s.requireAuth(ctx, true); !ok {
 		return
@@ -189,6 +271,17 @@ func (s *Service) DeleteRoute(ctx *gin.Context) {
 }
 
 // ListStops returns every stop in the catalogue.
+// List every stop in the catalogue
+// @Description List every stop in the catalogue
+// @Tags Catalogue
+// @Accept json
+// @Produce json
+// @Security BearerAuth
+// @Success 200 {object} map[string]interface{} "Success"
+// @Failure 400 {object} map[string]interface{} "Error"
+// @Failure 401 {object} map[string]interface{} "Error"
+// @Failure 500 {object} map[string]interface{} "Error"
+// @Router /api/user/catalog/stops [get]
 func (s *Service) ListStops(ctx *gin.Context) {
 	if _, ok := s.requireAuth(ctx, false); !ok {
 		return
@@ -209,6 +302,17 @@ func (s *Service) ListStops(ctx *gin.Context) {
 }
 
 // ListRoutes returns every route (with ordered stops) in the catalogue.
+// List every route (with ordered stops) in the catalogue
+// @Description List every route (with ordered stops) in the catalogue
+// @Tags Catalogue
+// @Accept json
+// @Produce json
+// @Security BearerAuth
+// @Success 200 {object} map[string]interface{} "Success"
+// @Failure 400 {object} map[string]interface{} "Error"
+// @Failure 401 {object} map[string]interface{} "Error"
+// @Failure 500 {object} map[string]interface{} "Error"
+// @Router /api/user/catalog/routes [get]
 func (s *Service) ListRoutes(ctx *gin.Context) {
 	if _, ok := s.requireAuth(ctx, false); !ok {
 		return
@@ -229,6 +333,19 @@ func (s *Service) ListRoutes(ctx *gin.Context) {
 }
 
 // GetRouteDetails returns one route with its ordered stops: ?route_id=...
+// Get one route with its ordered stops
+// @Description Get one route with its ordered stops
+// @Tags Catalogue
+// @Accept json
+// @Produce json
+// @Security BearerAuth
+// @Param route_id query string true "Route ID"
+// @Success 200 {object} map[string]interface{} "Success"
+// @Failure 400 {object} map[string]interface{} "Error"
+// @Failure 401 {object} map[string]interface{} "Error"
+// @Failure 404 {object} map[string]interface{} "Error"
+// @Failure 500 {object} map[string]interface{} "Error"
+// @Router /api/user/catalog/route [get]
 func (s *Service) GetRouteDetails(ctx *gin.Context) {
 	if _, ok := s.requireAuth(ctx, false); !ok {
 		return

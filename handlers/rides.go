@@ -58,6 +58,19 @@ func findRideResponse(ride *model.Ride) schemas.FindRidesRespsonse {
 	}
 }
 
+// Create a ride for a bus on a route (admin only; starts at the route's first stop)
+// @Description Create a ride for a bus on a route (admin only; starts at the route's first stop)
+// @Tags Admin · Rides
+// @Accept json
+// @Produce json
+// @Security BearerAuth
+// @Param payload body schemas.CreateRide true "Request payload"
+// @Success 201 {object} map[string]interface{} "Success"
+// @Failure 400 {object} map[string]interface{} "Error"
+// @Failure 401 {object} map[string]interface{} "Error"
+// @Failure 403 {object} map[string]interface{} "Error"
+// @Failure 500 {object} map[string]interface{} "Error"
+// @Router /api/admin/create-ride [post]
 func (s *Service) CreateRide(ctx *gin.Context) {
 	if _, ok := s.requireAuth(ctx, true); !ok {
 		return
@@ -84,6 +97,20 @@ func (s *Service) CreateRide(ctx *gin.Context) {
 	ctx.JSON(http.StatusCreated, gin.H{"msg": "Ride created successfully.", "id": ride.ID})
 }
 
+// Update ride telemetry: occupancy, GPS position and optionally next stop (admin only; triggers arrival alerts)
+// @Description Update ride telemetry: occupancy, GPS position and optionally next stop (admin only; triggers arrival alerts)
+// @Tags Admin · Rides
+// @Accept json
+// @Produce json
+// @Security BearerAuth
+// @Param payload body schemas.UpdateRide true "Request payload"
+// @Success 202 {object} map[string]interface{} "Success"
+// @Failure 400 {object} map[string]interface{} "Error"
+// @Failure 401 {object} map[string]interface{} "Error"
+// @Failure 403 {object} map[string]interface{} "Error"
+// @Failure 404 {object} map[string]interface{} "Error"
+// @Failure 500 {object} map[string]interface{} "Error"
+// @Router /api/admin/update-ride [put]
 func (s *Service) UpdateRide(ctx *gin.Context) {
 	if _, ok := s.requireAuth(ctx, true); !ok {
 		return
@@ -107,6 +134,19 @@ func (s *Service) UpdateRide(ctx *gin.Context) {
 	ctx.JSON(http.StatusAccepted, gin.H{"msg": "Ride updated successfully."})
 }
 
+// Get one ride's live state: route, next stop, available seats and GPS position
+// @Description Get one ride's live state: route, next stop, available seats and GPS position
+// @Tags Rides
+// @Accept json
+// @Produce json
+// @Security BearerAuth
+// @Param ride_id query string true "Ride ID"
+// @Success 200 {object} map[string]interface{} "Success"
+// @Failure 400 {object} map[string]interface{} "Error"
+// @Failure 401 {object} map[string]interface{} "Error"
+// @Failure 404 {object} map[string]interface{} "Error"
+// @Failure 500 {object} map[string]interface{} "Error"
+// @Router /api/user/ride [get]
 func (s *Service) GetRide(ctx *gin.Context) {
 	if _, ok := s.requireAuth(ctx, false); !ok {
 		return
@@ -127,6 +167,18 @@ func (s *Service) GetRide(ctx *gin.Context) {
 	ctx.JSON(http.StatusOK, gin.H{"ride": viewRide(&ride)})
 }
 
+// Find rides running on a route
+// @Description Find rides running on a route
+// @Tags Rides
+// @Accept json
+// @Produce json
+// @Security BearerAuth
+// @Param route_id query string true "Route ID"
+// @Success 200 {object} map[string]interface{} "Success"
+// @Failure 400 {object} map[string]interface{} "Error"
+// @Failure 401 {object} map[string]interface{} "Error"
+// @Failure 500 {object} map[string]interface{} "Error"
+// @Router /api/user/find-ride-route [get]
 func (s *Service) FindRideByRoute(ctx *gin.Context) {
 	if _, ok := s.requireAuth(ctx, false); !ok {
 		return
@@ -152,6 +204,19 @@ func (s *Service) FindRideByRoute(ctx *gin.Context) {
 	ctx.JSON(http.StatusOK, gin.H{"rides": response})
 }
 
+// Find rides whose route passes start_id before stop_id
+// @Description Find rides whose route passes start_id before stop_id
+// @Tags Rides
+// @Accept json
+// @Produce json
+// @Security BearerAuth
+// @Param start_id query string true "Start (origin) stop ID"
+// @Param stop_id query string true "Destination stop ID"
+// @Success 200 {object} map[string]interface{} "Success"
+// @Failure 400 {object} map[string]interface{} "Error"
+// @Failure 401 {object} map[string]interface{} "Error"
+// @Failure 500 {object} map[string]interface{} "Error"
+// @Router /api/user/find-ride-stop [get]
 func (s *Service) FindRideByStops(ctx *gin.Context) {
 	if _, ok := s.requireAuth(ctx, false); !ok {
 		return
@@ -179,6 +244,17 @@ func (s *Service) FindRideByStops(ctx *gin.Context) {
 }
 
 // ListRides returns every ride in the catalogue (discovery endpoint).
+// List every ride in the catalogue
+// @Description List every ride in the catalogue
+// @Tags Catalogue
+// @Accept json
+// @Produce json
+// @Security BearerAuth
+// @Success 200 {object} map[string]interface{} "Success"
+// @Failure 400 {object} map[string]interface{} "Error"
+// @Failure 401 {object} map[string]interface{} "Error"
+// @Failure 500 {object} map[string]interface{} "Error"
+// @Router /api/user/catalog/rides [get]
 func (s *Service) ListRides(ctx *gin.Context) {
 	if _, ok := s.requireAuth(ctx, false); !ok {
 		return

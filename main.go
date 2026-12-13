@@ -55,6 +55,16 @@ func seedAdmin(db *gorm.DB) {
 	log.Println("Seeded admin user:", username)
 }
 
+// @title BMS API
+// @version 1.0
+// @description Bus Management System API. Passengers browse the catalogue of stops/routes/rides, save favourites, track rides live and subscribe to arrival alerts. Admins manage stops, routes, buses and rides, and push driver telemetry updates.
+// @host localhost:8080
+// @BasePath /
+// @schemes http https
+// @securityDefinitions.apikey BearerAuth
+// @in header
+// @name Authorization
+// @description Type "Bearer" followed by a space and the JWT from /login or /signup, e.g. "Bearer eyJhbGciOi..."
 func main() {
 	if handlers.JWTSecret == "" {
 		handlers.JWTSecret = "dev-only-change-me"

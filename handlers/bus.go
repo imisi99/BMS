@@ -9,6 +9,20 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
+// Create a bus (admin only)
+// @Description Create a bus (admin only)
+// @Tags Admin · Buses
+// @Accept json
+// @Produce json
+// @Security BearerAuth
+// @Param payload body schemas.CreateBus true "Request payload"
+// @Success 201 {object} map[string]interface{} "Success"
+// @Failure 400 {object} map[string]interface{} "Error"
+// @Failure 401 {object} map[string]interface{} "Error"
+// @Failure 403 {object} map[string]interface{} "Error"
+// @Failure 422 {object} map[string]interface{} "Error"
+// @Failure 500 {object} map[string]interface{} "Error"
+// @Router /api/admin/create-bus [post]
 func (s *Service) CreateBus(ctx *gin.Context) {
 	if _, ok := s.requireAuth(ctx, true); !ok {
 		return
@@ -34,6 +48,17 @@ func (s *Service) CreateBus(ctx *gin.Context) {
 }
 
 // ListBuses returns every bus in the catalogue.
+// List every bus in the catalogue
+// @Description List every bus in the catalogue
+// @Tags Catalogue
+// @Accept json
+// @Produce json
+// @Security BearerAuth
+// @Success 200 {object} map[string]interface{} "Success"
+// @Failure 400 {object} map[string]interface{} "Error"
+// @Failure 401 {object} map[string]interface{} "Error"
+// @Failure 500 {object} map[string]interface{} "Error"
+// @Router /api/user/catalog/buses [get]
 func (s *Service) ListBuses(ctx *gin.Context) {
 	if _, ok := s.requireAuth(ctx, false); !ok {
 		return
@@ -53,6 +78,18 @@ func (s *Service) ListBuses(ctx *gin.Context) {
 	ctx.JSON(http.StatusOK, gin.H{"buses": response})
 }
 
+// Delete a bus (admin only)
+// @Description Delete a bus (admin only)
+// @Tags Admin · Buses
+// @Accept json
+// @Produce json
+// @Security BearerAuth
+// @Param payload body schemas.DeleteBus true "Request payload"
+// @Success 200 {object} map[string]interface{} "Success"
+// @Failure 400 {object} map[string]interface{} "Error"
+// @Failure 401 {object} map[string]interface{} "Error"
+// @Failure 500 {object} map[string]interface{} "Error"
+// @Router /api/admin/del-bus [delete]
 func (s *Service) DeleteBus(ctx *gin.Context) {
 	if _, ok := s.requireAuth(ctx, true); !ok {
 		return

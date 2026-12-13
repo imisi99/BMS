@@ -5,8 +5,11 @@ import (
 	"os"
 
 	"BMS/core"
+	_ "BMS/docs"
 
 	"github.com/gin-gonic/gin"
+	swaggerFiles "github.com/swaggo/files"
+	ginSwagger "github.com/swaggo/gin-swagger"
 )
 
 // corsMiddleware allows browser clients (the web app) on other origins to
@@ -38,16 +41,37 @@ func NewService(db core.DB) *Service {
 	return &Service{DB: db, Notification: &core.Notify{DB: db}}
 }
 
+// @Summary API root
+// @Description Liveness banner confirming the API is up.
+// @Tags Meta
+// @Produce json
+// @Success 200 {object} map[string]interface{}
+// @Router / [get]
+func rootHandler(ctx *gin.Context) {
+	ctx.JSON(http.StatusOK, gin.H{"message": "APP is up and running."})
+}
+
+// @Summary Health check
+// @Description Returns ok when the API is serving requests.
+// @Tags Meta
+// @Produce json
+// @Success 200 {object} map[string]interface{}
+// @Router /health [get]
+func healthHandler(ctx *gin.Context) {
+	ctx.JSON(http.StatusOK, gin.H{"status": "ok"})
+}
+
 func SetupHandler(router *gin.Engine, service *Service) {
 	router.Use(corsMiddleware())
 
-	router.GET("/", func(ctx *gin.Context) {
-		ctx.JSON(http.StatusOK, gin.H{"message": "APP is up and running."})
-	})
+	router.GET("/", rootHandler)
+	router.GET("/health", healthHandler)
 
-	router.GET("/health", func(ctx *gin.Context) {
-		ctx.JSON(http.StatusOK, gin.H{"status": "ok"})
-	})
+	// Swagger UI (spec generated from the handler annotations by swag).
+	// Disable with DISABLE_SWAGGER=1.
+	if os.Getenv("DISABLE_SWAGGER") == "" {
+		router.GET("/swagger/*any", ginSwagger.WrapHandler(swaggerFiles.Handler))
+	}
 
 	router.POST("/signup", service.AddUser)
 	router.POST("/login", service.VerifyUser)

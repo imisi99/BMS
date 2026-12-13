@@ -1,0 +1,1437 @@
+basePath: /
+definitions:
+  schemas.AddUser:
+    properties:
+      email:
+        type: string
+      fullname:
+        type: string
+      password:
+        type: string
+      username:
+        type: string
+    required:
+    - email
+    - fullname
+    - password
+    - username
+    type: object
+  schemas.CancelRideNotify:
+    properties:
+      rideid:
+        type: string
+      stopid:
+        type: string
+    required:
+    - rideid
+    - stopid
+    type: object
+  schemas.CreateBus:
+    properties:
+      capacity:
+        minimum: 1
+        type: integer
+      license:
+        type: string
+    required:
+    - capacity
+    - license
+    type: object
+  schemas.CreateRide:
+    properties:
+      busid:
+        type: string
+      routeid:
+        type: string
+    required:
+    - busid
+    - routeid
+    type: object
+  schemas.CreateRoute:
+    properties:
+      name:
+        type: string
+      stops:
+        items:
+          type: string
+        type: array
+    required:
+    - name
+    - stops
+    type: object
+  schemas.CreateStop:
+    properties:
+      lat:
+        type: number
+      long:
+        type: number
+      name:
+        type: string
+    required:
+    - lat
+    - long
+    - name
+    type: object
+  schemas.DeleteBus:
+    properties:
+      busid:
+        type: string
+    required:
+    - busid
+    type: object
+  schemas.DeleteMsg:
+    properties:
+      msgid:
+        type: string
+    required:
+    - msgid
+    type: object
+  schemas.EditRoute:
+    properties:
+      name:
+        type: string
+      routeid:
+        type: string
+      stops:
+        items:
+          type: string
+        type: array
+    required:
+    - name
+    - routeid
+    - stops
+    type: object
+  schemas.EditStop:
+    properties:
+      lat:
+        type: number
+      long:
+        type: number
+      name:
+        type: string
+      stopid:
+        type: string
+    required:
+    - lat
+    - long
+    - name
+    - stopid
+    type: object
+  schemas.SetNotificationRide:
+    properties:
+      notify:
+        minimum: 0
+        type: integer
+      rideid:
+        type: string
+      stopid:
+        type: string
+    required:
+    - rideid
+    - stopid
+    type: object
+  schemas.UpdateRide:
+    properties:
+      capacity:
+        minimum: 0
+        type: integer
+      latitude:
+        type: number
+      longitude:
+        type: number
+      nextstopid:
+        description: NextStopID is optional; when set it must be a stop on the ride's
+          route.
+        type: string
+      rideid:
+        type: string
+    required:
+    - latitude
+    - longitude
+    - rideid
+    type: object
+  schemas.UpdateRoute:
+    properties:
+      routeid:
+        type: string
+    required:
+    - routeid
+    type: object
+  schemas.UpdateStop:
+    properties:
+      stopid:
+        type: string
+    required:
+    - stopid
+    type: object
+  schemas.VerifyUser:
+    properties:
+      password:
+        type: string
+      username:
+        type: string
+    required:
+    - password
+    - username
+    type: object
+host: localhost:8080
+info:
+  contact: {}
+  description: Bus Management System API. Passengers browse the catalogue of stops/routes/rides,
+    save favourites, track rides live and subscribe to arrival alerts. Admins manage
+    stops, routes, buses and rides, and push driver telemetry updates.
+  title: BMS API
+  version: "1.0"
+paths:
+  /:
+    get:
+      description: Liveness banner confirming the API is up.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+      summary: API root
+      tags:
+      - Meta
+  /api/admin/create-bus:
+    post:
+      consumes:
+      - application/json
+      description: Create a bus (admin only)
+      parameters:
+      - description: Request payload
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/schemas.CreateBus'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Success
+          schema:
+            additionalProperties: true
+            type: object
+        "400":
+          description: Error
+          schema:
+            additionalProperties: true
+            type: object
+        "401":
+          description: Error
+          schema:
+            additionalProperties: true
+            type: object
+        "403":
+          description: Error
+          schema:
+            additionalProperties: true
+            type: object
+        "422":
+          description: Error
+          schema:
+            additionalProperties: true
+            type: object
+        "500":
+          description: Error
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - BearerAuth: []
+      tags:
+      - Admin · Buses
+  /api/admin/create-ride:
+    post:
+      consumes:
+      - application/json
+      description: Create a ride for a bus on a route (admin only; starts at the route's
+        first stop)
+      parameters:
+      - description: Request payload
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/schemas.CreateRide'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Success
+          schema:
+            additionalProperties: true
+            type: object
+        "400":
+          description: Error
+          schema:
+            additionalProperties: true
+            type: object
+        "401":
+          description: Error
+          schema:
+            additionalProperties: true
+            type: object
+        "403":
+          description: Error
+          schema:
+            additionalProperties: true
+            type: object
+        "500":
+          description: Error
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - BearerAuth: []
+      tags:
+      - Admin · Rides
+  /api/admin/create-route:
+    post:
+      consumes:
+      - application/json
+      description: Create a route from an ordered list of stop IDs (admin only)
+      parameters:
+      - description: Request payload
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/schemas.CreateRoute'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Success
+          schema:
+            additionalProperties: true
+            type: object
+        "400":
+          description: Error
+          schema:
+            additionalProperties: true
+            type: object
+        "401":
+          description: Error
+          schema:
+            additionalProperties: true
+            type: object
+        "403":
+          description: Error
+          schema:
+            additionalProperties: true
+            type: object
+        "422":
+          description: Error
+          schema:
+            additionalProperties: true
+            type: object
+        "500":
+          description: Error
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - BearerAuth: []
+      tags:
+      - Admin · Stops & Routes
+  /api/admin/create-stop:
+    post:
+      consumes:
+      - application/json
+      description: Create a stop (admin only)
+      parameters:
+      - description: Request payload
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/schemas.CreateStop'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Success
+          schema:
+            additionalProperties: true
+            type: object
+        "400":
+          description: Error
+          schema:
+            additionalProperties: true
+            type: object
+        "401":
+          description: Error
+          schema:
+            additionalProperties: true
+            type: object
+        "403":
+          description: Error
+          schema:
+            additionalProperties: true
+            type: object
+        "422":
+          description: Error
+          schema:
+            additionalProperties: true
+            type: object
+        "500":
+          description: Error
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - BearerAuth: []
+      tags:
+      - Admin · Stops & Routes
+  /api/admin/del-bus:
+    delete:
+      consumes:
+      - application/json
+      description: Delete a bus (admin only)
+      parameters:
+      - description: Request payload
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/schemas.DeleteBus'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Success
+          schema:
+            additionalProperties: true
+            type: object
+        "400":
+          description: Error
+          schema:
+            additionalProperties: true
+            type: object
+        "401":
+          description: Error
+          schema:
+            additionalProperties: true
+            type: object
+        "500":
+          description: Error
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - BearerAuth: []
+      tags:
+      - Admin · Buses
+  /api/admin/del-route:
+    delete:
+      consumes:
+      - application/json
+      description: Delete a route (admin only)
+      parameters:
+      - description: Request payload
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/schemas.UpdateRoute'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Success
+          schema:
+            additionalProperties: true
+            type: object
+        "400":
+          description: Error
+          schema:
+            additionalProperties: true
+            type: object
+        "401":
+          description: Error
+          schema:
+            additionalProperties: true
+            type: object
+        "500":
+          description: Error
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - BearerAuth: []
+      tags:
+      - Admin · Stops & Routes
+  /api/admin/del-stop:
+    delete:
+      consumes:
+      - application/json
+      description: Delete a stop (admin only)
+      parameters:
+      - description: Request payload
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/schemas.UpdateStop'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Success
+          schema:
+            additionalProperties: true
+            type: object
+        "400":
+          description: Error
+          schema:
+            additionalProperties: true
+            type: object
+        "401":
+          description: Error
+          schema:
+            additionalProperties: true
+            type: object
+        "500":
+          description: Error
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - BearerAuth: []
+      tags:
+      - Admin · Stops & Routes
+  /api/admin/update-ride:
+    put:
+      consumes:
+      - application/json
+      description: 'Update ride telemetry: occupancy, GPS position and optionally
+        next stop (admin only; triggers arrival alerts)'
+      parameters:
+      - description: Request payload
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/schemas.UpdateRide'
+      produces:
+      - application/json
+      responses:
+        "202":
+          description: Success
+          schema:
+            additionalProperties: true
+            type: object
+        "400":
+          description: Error
+          schema:
+            additionalProperties: true
+            type: object
+        "401":
+          description: Error
+          schema:
+            additionalProperties: true
+            type: object
+        "403":
+          description: Error
+          schema:
+            additionalProperties: true
+            type: object
+        "404":
+          description: Error
+          schema:
+            additionalProperties: true
+            type: object
+        "500":
+          description: Error
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - BearerAuth: []
+      tags:
+      - Admin · Rides
+  /api/admin/update-route:
+    put:
+      consumes:
+      - application/json
+      description: Rename a route and/or replace its ordered stops; users who saved
+        it get an inbox message (admin only)
+      parameters:
+      - description: Request payload
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/schemas.EditRoute'
+      produces:
+      - application/json
+      responses:
+        "202":
+          description: Success
+          schema:
+            additionalProperties: true
+            type: object
+        "400":
+          description: Error
+          schema:
+            additionalProperties: true
+            type: object
+        "401":
+          description: Error
+          schema:
+            additionalProperties: true
+            type: object
+        "403":
+          description: Error
+          schema:
+            additionalProperties: true
+            type: object
+        "404":
+          description: Error
+          schema:
+            additionalProperties: true
+            type: object
+        "422":
+          description: Error
+          schema:
+            additionalProperties: true
+            type: object
+        "500":
+          description: Error
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - BearerAuth: []
+      tags:
+      - Admin · Stops & Routes
+  /api/admin/update-stop:
+    put:
+      consumes:
+      - application/json
+      description: Update a stop; users who saved it get an inbox message (admin only)
+      parameters:
+      - description: Request payload
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/schemas.EditStop'
+      produces:
+      - application/json
+      responses:
+        "202":
+          description: Success
+          schema:
+            additionalProperties: true
+            type: object
+        "400":
+          description: Error
+          schema:
+            additionalProperties: true
+            type: object
+        "401":
+          description: Error
+          schema:
+            additionalProperties: true
+            type: object
+        "403":
+          description: Error
+          schema:
+            additionalProperties: true
+            type: object
+        "404":
+          description: Error
+          schema:
+            additionalProperties: true
+            type: object
+        "422":
+          description: Error
+          schema:
+            additionalProperties: true
+            type: object
+        "500":
+          description: Error
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - BearerAuth: []
+      tags:
+      - Admin · Stops & Routes
+  /api/user/catalog/buses:
+    get:
+      consumes:
+      - application/json
+      description: List every bus in the catalogue
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Success
+          schema:
+            additionalProperties: true
+            type: object
+        "400":
+          description: Error
+          schema:
+            additionalProperties: true
+            type: object
+        "401":
+          description: Error
+          schema:
+            additionalProperties: true
+            type: object
+        "500":
+          description: Error
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - BearerAuth: []
+      tags:
+      - Catalogue
+  /api/user/catalog/rides:
+    get:
+      consumes:
+      - application/json
+      description: List every ride in the catalogue
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Success
+          schema:
+            additionalProperties: true
+            type: object
+        "400":
+          description: Error
+          schema:
+            additionalProperties: true
+            type: object
+        "401":
+          description: Error
+          schema:
+            additionalProperties: true
+            type: object
+        "500":
+          description: Error
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - BearerAuth: []
+      tags:
+      - Catalogue
+  /api/user/catalog/route:
+    get:
+      consumes:
+      - application/json
+      description: Get one route with its ordered stops
+      parameters:
+      - description: Route ID
+        in: query
+        name: route_id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Success
+          schema:
+            additionalProperties: true
+            type: object
+        "400":
+          description: Error
+          schema:
+            additionalProperties: true
+            type: object
+        "401":
+          description: Error
+          schema:
+            additionalProperties: true
+            type: object
+        "404":
+          description: Error
+          schema:
+            additionalProperties: true
+            type: object
+        "500":
+          description: Error
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - BearerAuth: []
+      tags:
+      - Catalogue
+  /api/user/catalog/routes:
+    get:
+      consumes:
+      - application/json
+      description: List every route (with ordered stops) in the catalogue
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Success
+          schema:
+            additionalProperties: true
+            type: object
+        "400":
+          description: Error
+          schema:
+            additionalProperties: true
+            type: object
+        "401":
+          description: Error
+          schema:
+            additionalProperties: true
+            type: object
+        "500":
+          description: Error
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - BearerAuth: []
+      tags:
+      - Catalogue
+  /api/user/catalog/stops:
+    get:
+      consumes:
+      - application/json
+      description: List every stop in the catalogue
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Success
+          schema:
+            additionalProperties: true
+            type: object
+        "400":
+          description: Error
+          schema:
+            additionalProperties: true
+            type: object
+        "401":
+          description: Error
+          schema:
+            additionalProperties: true
+            type: object
+        "500":
+          description: Error
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - BearerAuth: []
+      tags:
+      - Catalogue
+  /api/user/del-msg:
+    delete:
+      consumes:
+      - application/json
+      description: Delete an inbox message
+      parameters:
+      - description: Request payload
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/schemas.DeleteMsg'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Success
+          schema:
+            additionalProperties: true
+            type: object
+        "400":
+          description: Error
+          schema:
+            additionalProperties: true
+            type: object
+        "401":
+          description: Error
+          schema:
+            additionalProperties: true
+            type: object
+        "500":
+          description: Error
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - BearerAuth: []
+      tags:
+      - Inbox
+  /api/user/find-ride-route:
+    get:
+      consumes:
+      - application/json
+      description: Find rides running on a route
+      parameters:
+      - description: Route ID
+        in: query
+        name: route_id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Success
+          schema:
+            additionalProperties: true
+            type: object
+        "400":
+          description: Error
+          schema:
+            additionalProperties: true
+            type: object
+        "401":
+          description: Error
+          schema:
+            additionalProperties: true
+            type: object
+        "500":
+          description: Error
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - BearerAuth: []
+      tags:
+      - Rides
+  /api/user/find-ride-stop:
+    get:
+      consumes:
+      - application/json
+      description: Find rides whose route passes start_id before stop_id
+      parameters:
+      - description: Start (origin) stop ID
+        in: query
+        name: start_id
+        required: true
+        type: string
+      - description: Destination stop ID
+        in: query
+        name: stop_id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Success
+          schema:
+            additionalProperties: true
+            type: object
+        "400":
+          description: Error
+          schema:
+            additionalProperties: true
+            type: object
+        "401":
+          description: Error
+          schema:
+            additionalProperties: true
+            type: object
+        "500":
+          description: Error
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - BearerAuth: []
+      tags:
+      - Rides
+  /api/user/inbox:
+    get:
+      consumes:
+      - application/json
+      description: Fetch the user's inbox messages (arrival alerts, route/stop change
+        notices)
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Success
+          schema:
+            additionalProperties: true
+            type: object
+        "400":
+          description: Error
+          schema:
+            additionalProperties: true
+            type: object
+        "401":
+          description: Error
+          schema:
+            additionalProperties: true
+            type: object
+        "500":
+          description: Error
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - BearerAuth: []
+      tags:
+      - Inbox
+  /api/user/notify:
+    delete:
+      consumes:
+      - application/json
+      description: Cancel an arrival-alert subscription
+      parameters:
+      - description: Request payload
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/schemas.CancelRideNotify'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Success
+          schema:
+            additionalProperties: true
+            type: object
+        "400":
+          description: Error
+          schema:
+            additionalProperties: true
+            type: object
+        "401":
+          description: Error
+          schema:
+            additionalProperties: true
+            type: object
+        "500":
+          description: Error
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - BearerAuth: []
+      tags:
+      - Notifications
+    post:
+      consumes:
+      - application/json
+      description: 'Subscribe to an arrival alert: notify this user when the ride
+        is within `notify` stops of the given stop'
+      parameters:
+      - description: Request payload
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/schemas.SetNotificationRide'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Success
+          schema:
+            additionalProperties: true
+            type: object
+        "400":
+          description: Error
+          schema:
+            additionalProperties: true
+            type: object
+        "401":
+          description: Error
+          schema:
+            additionalProperties: true
+            type: object
+        "500":
+          description: Error
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - BearerAuth: []
+      tags:
+      - Notifications
+  /api/user/rem-route:
+    delete:
+      consumes:
+      - application/json
+      description: Remove a route from the user's favourites
+      parameters:
+      - description: Request payload
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/schemas.UpdateRoute'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Success
+          schema:
+            additionalProperties: true
+            type: object
+        "400":
+          description: Error
+          schema:
+            additionalProperties: true
+            type: object
+        "401":
+          description: Error
+          schema:
+            additionalProperties: true
+            type: object
+        "500":
+          description: Error
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - BearerAuth: []
+      tags:
+      - Saved
+  /api/user/rem-stop:
+    delete:
+      consumes:
+      - application/json
+      description: Remove a stop from the user's favourites
+      parameters:
+      - description: Request payload
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/schemas.UpdateStop'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Success
+          schema:
+            additionalProperties: true
+            type: object
+        "400":
+          description: Error
+          schema:
+            additionalProperties: true
+            type: object
+        "401":
+          description: Error
+          schema:
+            additionalProperties: true
+            type: object
+        "500":
+          description: Error
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - BearerAuth: []
+      tags:
+      - Saved
+  /api/user/ride:
+    get:
+      consumes:
+      - application/json
+      description: 'Get one ride''s live state: route, next stop, available seats
+        and GPS position'
+      parameters:
+      - description: Ride ID
+        in: query
+        name: ride_id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Success
+          schema:
+            additionalProperties: true
+            type: object
+        "400":
+          description: Error
+          schema:
+            additionalProperties: true
+            type: object
+        "401":
+          description: Error
+          schema:
+            additionalProperties: true
+            type: object
+        "404":
+          description: Error
+          schema:
+            additionalProperties: true
+            type: object
+        "500":
+          description: Error
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - BearerAuth: []
+      tags:
+      - Rides
+  /api/user/routes:
+    get:
+      consumes:
+      - application/json
+      description: List the user's saved routes (with first/last stop names)
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Success
+          schema:
+            additionalProperties: true
+            type: object
+        "400":
+          description: Error
+          schema:
+            additionalProperties: true
+            type: object
+        "401":
+          description: Error
+          schema:
+            additionalProperties: true
+            type: object
+        "500":
+          description: Error
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - BearerAuth: []
+      tags:
+      - Saved
+  /api/user/save-route:
+    put:
+      consumes:
+      - application/json
+      description: Save a route to the user's favourites
+      parameters:
+      - description: Request payload
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/schemas.UpdateRoute'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Success
+          schema:
+            additionalProperties: true
+            type: object
+        "400":
+          description: Error
+          schema:
+            additionalProperties: true
+            type: object
+        "401":
+          description: Error
+          schema:
+            additionalProperties: true
+            type: object
+        "500":
+          description: Error
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - BearerAuth: []
+      tags:
+      - Saved
+  /api/user/save-stop:
+    put:
+      consumes:
+      - application/json
+      description: Save a stop to the user's favourites
+      parameters:
+      - description: Request payload
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/schemas.UpdateStop'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Success
+          schema:
+            additionalProperties: true
+            type: object
+        "400":
+          description: Error
+          schema:
+            additionalProperties: true
+            type: object
+        "401":
+          description: Error
+          schema:
+            additionalProperties: true
+            type: object
+        "500":
+          description: Error
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - BearerAuth: []
+      tags:
+      - Saved
+  /api/user/stops:
+    get:
+      consumes:
+      - application/json
+      description: List the user's saved stops
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Success
+          schema:
+            additionalProperties: true
+            type: object
+        "400":
+          description: Error
+          schema:
+            additionalProperties: true
+            type: object
+        "401":
+          description: Error
+          schema:
+            additionalProperties: true
+            type: object
+        "500":
+          description: Error
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - BearerAuth: []
+      tags:
+      - Saved
+  /health:
+    get:
+      description: Returns ok when the API is serving requests.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+      summary: Health check
+      tags:
+      - Meta
+  /login:
+    post:
+      consumes:
+      - application/json
+      description: Log in with username/email and password (returns a JWT)
+      parameters:
+      - description: Request payload
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/schemas.VerifyUser'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Success
+          schema:
+            additionalProperties: true
+            type: object
+        "400":
+          description: Error
+          schema:
+            additionalProperties: true
+            type: object
+        "404":
+          description: Error
+          schema:
+            additionalProperties: true
+            type: object
+        "422":
+          description: Error
+          schema:
+            additionalProperties: true
+            type: object
+        "500":
+          description: Error
+          schema:
+            additionalProperties: true
+            type: object
+      tags:
+      - Auth
+  /signup:
+    post:
+      consumes:
+      - application/json
+      description: Register a new passenger account (returns a JWT)
+      parameters:
+      - description: Request payload
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/schemas.AddUser'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Success
+          schema:
+            additionalProperties: true
+            type: object
+        "400":
+          description: Error
+          schema:
+            additionalProperties: true
+            type: object
+        "422":
+          description: Error
+          schema:
+            additionalProperties: true
+            type: object
+        "500":
+          description: Error
+          schema:
+            additionalProperties: true
+            type: object
+      tags:
+      - Auth
+schemes:
+- http
+- https
+securityDefinitions:
+  BearerAuth:
+    description: Type "Bearer" followed by a space and the JWT from /login or /signup,
+      e.g. "Bearer eyJhbGciOi..."
+    in: header
+    name: Authorization
+    type: apiKey
+swagger: "2.0"
