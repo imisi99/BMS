@@ -82,6 +82,23 @@ func (s *Service) GenerateJWT(userID, purpose string, admin bool, expiry time.Du
 	return token.SignedString([]byte(JWTSecret))
 }
 
+// GenerateResetToken issues the short-lived, single-purpose JWT exchanged
+// for a verified OTP. Its ID (jti) is the password-reset OTP row ID, which
+// the reset endpoint checks and consumes so the token can be used only once.
+func (s *Service) GenerateResetToken(userID, otpID string) (string, error) {
+	claims := JWTClaims{
+		UserID:  userID,
+		Purpose: "password-reset",
+		RegisteredClaims: jwt.RegisteredClaims{
+			ID:        otpID,
+			ExpiresAt: jwt.NewNumericDate(time.Now().Add(JWTRExpiry)),
+			IssuedAt:  jwt.NewNumericDate(time.Now()),
+		},
+	}
+	token := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
+	return token.SignedString([]byte(JWTSecret))
+}
+
 func (s *Service) VerifyJWT(tokenString string) (*JWTClaims, error) {
 	token, err := jwt.ParseWithClaims(tokenString, &JWTClaims{}, func(t *jwt.Token) (any, error) {
 		if _, ok := t.Method.(*jwt.SigningMethodHMAC); !ok {

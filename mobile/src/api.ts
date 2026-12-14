@@ -89,6 +89,14 @@ export const api = {
   signup: (fullname: string, username: string, email: string, password: string) =>
     request<{ token: string }>('POST', '/signup', { body: { fullname, username, email, password } }),
 
+  // Forgot password (OTP) flow
+  forgotPassword: (email: string) =>
+    request<{ msg: string }>('POST', '/forgot-password', { body: { email } }),
+  verifyResetOtp: (email: string, otp: string) =>
+    request<{ reset_token: string }>('POST', '/verify-reset-otp', { body: { email, otp } }),
+  resetPassword: (resetToken: string, password: string) =>
+    request('POST', '/reset-password', { body: { reset_token: resetToken, password } }),
+
   listStops: (token: string) => request<{ stops: StopView[] }>('GET', '/api/user/catalog/stops', authed(token)),
   listRoutes: (token: string) => request<{ routes: RouteView[] }>('GET', '/api/user/catalog/routes', authed(token)),
   getRoute: (token: string, routeId: string) =>

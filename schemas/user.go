@@ -45,3 +45,40 @@ type CancelRideNotify struct {
 	RideID string `json:"rideid" binding:"required"`
 	StopID string `json:"stopid" binding:"required"`
 }
+
+// --- Admin management ---
+
+type CreateAdmin struct {
+	FullName string `json:"fullname" binding:"required"`
+	UserName string `json:"username" binding:"required"`
+	Email    string `json:"email" binding:"required"`
+	Password string `json:"password" binding:"required"`
+}
+
+type DeleteAdmin struct {
+	UserID string `json:"userid" binding:"required"`
+}
+
+type AdminView struct {
+	ID       string `json:"id"`
+	FullName string `json:"fullname"`
+	UserName string `json:"username"`
+	Email    string `json:"email"`
+	Admin    bool   `json:"admin"`
+}
+
+// --- Forgot password (OTP) flow ---
+
+type ForgotPassword struct {
+	Email string `json:"email" binding:"required"`
+}
+
+type VerifyResetOTP struct {
+	Email string `json:"email" binding:"required"`
+	OTP   string `json:"otp" binding:"required"`
+}
+
+type ResetPassword struct {
+	ResetToken string `json:"reset_token" binding:"required"`
+	Password   string `json:"password" binding:"required"`
+}

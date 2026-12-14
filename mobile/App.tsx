@@ -55,18 +55,40 @@ export default function App() {
 }
 
 function AuthPage({ onToken }: { onToken: (t: string) => void }) {
-  const [mode, setMode] = useState<'login' | 'signup'>('login');
+  const [mode, setMode] = useState<'login' | 'signup' | 'forgot'>('login');
   const [fullname, setFullname] = useState('');
   const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
+  // Forgot-password steps: 0 = enter email, 1 = enter code + new password.
+  const [forgotStep, setForgotStep] = useState(0);
+  const [otp, setOtp] = useState('');
+  const [newPassword, setNewPassword] = useState('');
 
   const submit = async () => {
     setBusy(true);
     setError('');
+    setNotice('');
     try {
+      if (mode === 'forgot') {
+        if (forgotStep === 0) {
+          const res = await api.forgotPassword(email.trim());
+          setNotice(res.msg);
+          setForgotStep(1);
+        } else {
+          const { reset_token } = await api.verifyResetOtp(email.trim(), otp.trim());
+          await api.resetPassword(reset_token, newPassword);
+          setMode('login');
+          setForgotStep(0);
+          setOtp('');
+          setNewPassword('');
+          setNotice('Password changed successfully. Please log in with your new password.');
+        }
+        return;
+      }
       const res =
         mode === 'login'
           ? await api.login(username.trim(), password)
@@ -79,49 +101,125 @@ function AuthPage({ onToken }: { onToken: (t: string) => void }) {
     }
   };
 
+  const buttonLabel = busy
+    ? 'Please wait…'
+    : mode === 'forgot'
+      ? forgotStep === 0
+        ? 'Send reset code'
+        : 'Reset password'
+      : mode === 'login'
+        ? 'Log in'
+        : 'Sign up';
+
   return (
     <ScrollView contentContainerStyle={styles.auth}>
       <Text style={styles.logo}>🚌 BMS</Text>
       <Text style={styles.muted}>Find your ride, track it live, get alerted before your stop.</Text>
       {error ? <Text style={styles.error}>{error}</Text> : null}
-      {mode === 'signup' && (
-        <>
-          <TextInput style={styles.input} placeholder="Full name" value={fullname} onChangeText={setFullname} />
+      {notice ? <Text style={styles.notice}>{notice}</Text> : null}
+
+      {mode === 'forgot' ? (
+        forgotStep === 0 ? (
           <TextInput
             style={styles.input}
-            placeholder="Email"
+            placeholder="Account email"
             autoCapitalize="none"
             keyboardType="email-address"
             value={email}
             onChangeText={setEmail}
           />
+        ) : (
+          <>
+            <Text style={styles.muted}>Enter the 6-digit code sent to {email} and choose a new password (8+ characters).</Text>
+            <TextInput
+              style={styles.input}
+              placeholder="Reset code"
+              keyboardType="number-pad"
+              autoComplete="sms-otp"
+              value={otp}
+              onChangeText={setOtp}
+            />
+            <TextInput
+              style={styles.input}
+              placeholder="New password"
+              secureTextEntry
+              value={newPassword}
+              onChangeText={setNewPassword}
+            />
+          </>
+        )
+      ) : (
+        <>
+          {mode === 'signup' && (
+            <>
+              <TextInput style={styles.input} placeholder="Full name" value={fullname} onChangeText={setFullname} />
+              <TextInput
+                style={styles.input}
+                placeholder="Email"
+                autoCapitalize="none"
+                keyboardType="email-address"
+                value={email}
+                onChangeText={setEmail}
+              />
+            </>
+          )}
+          <TextInput
+            style={styles.input}
+            placeholder={mode === 'login' ? 'Username or email' : 'Username'}
+            autoCapitalize="none"
+            value={username}
+            onChangeText={setUsername}
+          />
+          <TextInput
+            style={styles.input}
+            placeholder="Password"
+            secureTextEntry
+            value={password}
+            onChangeText={setPassword}
+          />
         </>
       )}
-      <TextInput
-        style={styles.input}
-        placeholder={mode === 'login' ? 'Username or email' : 'Username'}
-        autoCapitalize="none"
-        value={username}
-        onChangeText={setUsername}
-      />
-      <TextInput
-        style={styles.input}
-        placeholder="Password"
-        secureTextEntry
-        value={password}
-        onChangeText={setPassword}
-      />
+
       <Pressable style={styles.primaryBtn} onPress={submit} disabled={busy}>
-        <Text style={styles.primaryBtnText}>{busy ? 'Please wait…' : mode === 'login' ? 'Log in' : 'Sign up'}</Text>
+        <Text style={styles.primaryBtnText}>{buttonLabel}</Text>
       </Pressable>
-      <Pressable
-        onPress={() => {
-          setMode(mode === 'login' ? 'signup' : 'login');
-          setError('');
-        }}
-      >
-        <Text style={styles.link}>{mode === 'login' ? 'No account? Create one' : 'Already registered? Log in'}</Text>
-      </Pressable>
+
+      {mode === 'forgot' ? (
+        <Pressable
+          onPress={() => {
+            setMode('login');
+            setForgotStep(0);
+            setError('');
+            setNotice('');
+          }}
+        >
+          <Text style={styles.link}>Back to log in</Text>
+        </Pressable>
+      ) : (
+        <>
+          <Pressable
+            onPress={() => {
+              setMode(mode === 'login' ? 'signup' : 'login');
+              setError('');
+              setNotice('');
+            }}
+          >
+            <Text style={styles.link}>{mode === 'login' ? 'No account? Create one' : 'Already registered? Log in'}</Text>
+          </Pressable>
+          {mode === 'login' && (
+            <Pressable
+              onPress={() => {
+                setMode('forgot');
+                setForgotStep(0);
+                setError('');
+                setNotice('');
+              }}
+            >
+              <Text style={styles.link}>Forgot password?</Text>
+            </Pressable>
+          )}
+        </>
+      )}
     </ScrollView>
   );
 }

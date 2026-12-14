@@ -30,6 +30,29 @@ type Messages struct {
 	User   *User  `gorm:"foreignKey:UserID;constraint:OnUpdate:CASCADE,OnDelete:CASCADE"`
 }
 
+// PasswordResetOTP is a one-time code sent to a user's email for the
+// forgot-password flow. Only a hash of the code is stored. Verified is set
+// once the code has been exchanged for a reset token; the row is marked
+// Used when the password is actually changed (making the token single-use).
+type PasswordResetOTP struct {
+	GormModel
+
+	UserID    string    `gorm:"column:userid;not null;index"`
+	Email     string    `gorm:"not null;index"`
+	CodeHash  string    `gorm:"not null"`
+	ExpiresAt time.Time `gorm:"not null"`
+	Attempts  int       `gorm:"not null;default:0"`
+	Verified  bool      `gorm:"not null;default:false"`
+	Used      bool      `gorm:"not null;default:false"`
+}
+
+func (o *PasswordResetOTP) BeforeCreate(tx *gorm.DB) (err error) {
+	if o.ID == "" {
+		o.ID = uuid.NewString()
+	}
+	return err
+}
+
 type UserStop struct {
 	UserID string `gorm:"primaryKey"`
 	StopID string `gorm:"primaryKey"`

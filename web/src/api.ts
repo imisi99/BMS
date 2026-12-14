@@ -62,6 +62,14 @@ export const api = {
   signup: (fullname: string, username: string, email: string, password: string) =>
     request<{ token: string }>('POST', '/signup', { body: { fullname, username, email, password } }),
 
+  // Forgot password (OTP) flow
+  forgotPassword: (email: string) =>
+    request<{ msg: string }>('POST', '/forgot-password', { body: { email } }),
+  verifyResetOtp: (email: string, otp: string) =>
+    request<{ reset_token: string }>('POST', '/verify-reset-otp', { body: { email, otp } }),
+  resetPassword: (resetToken: string, password: string) =>
+    request('POST', '/reset-password', { body: { reset_token: resetToken, password } }),
+
   // Catalogue / discovery
   listStops: (token: string) => request<{ stops: StopView[] }>('GET', '/api/user/catalog/stops', authed(token)),
   listRoutes: (token: string) => request<{ routes: RouteView[] }>('GET', '/api/user/catalog/routes', authed(token)),
@@ -106,6 +114,10 @@ export const api = {
     request('DELETE', '/api/user/del-msg', { token, body: { msgid: msgId } }),
 
   // Admin
+  createAdmin: (token: string, fullname: string, username: string, email: string, password: string) =>
+    request<{ id: string }>('POST', '/api/admin/create-admin', { token, body: { fullname, username, email, password } }),
+  deleteAdmin: (token: string, userId: string) =>
+    request('DELETE', '/api/admin/del-admin', { token, body: { userid: userId } }),
   createStop: (token: string, name: string, long: number, lat: number) =>
     request('POST', '/api/admin/create-stop', { token, body: { name, long, lat } }),
   createRoute: (token: string, name: string, stops: string[]) =>

@@ -35,10 +35,11 @@ func corsMiddleware() gin.HandlerFunc {
 type Service struct {
 	DB           core.DB
 	Notification core.Notification
+	Mailer       core.Mailer
 }
 
 func NewService(db core.DB) *Service {
-	return &Service{DB: db, Notification: &core.Notify{DB: db}}
+	return &Service{DB: db, Notification: &core.Notify{DB: db}, Mailer: core.NewMailerFromEnv()}
 }
 
 // @Summary API root
@@ -75,6 +76,9 @@ func SetupHandler(router *gin.Engine, service *Service) {
 
 	router.POST("/signup", service.AddUser)
 	router.POST("/login", service.VerifyUser)
+	router.POST("/forgot-password", service.RequestPasswordReset)
+	router.POST("/verify-reset-otp", service.VerifyResetOTP)
+	router.POST("/reset-password", service.ResetPassword)
 
 	protectedUserRoutes := router.Group("/api/user")
 	protectedAdminRoutes := router.Group("/api/admin")
@@ -108,6 +112,8 @@ func SetupHandler(router *gin.Engine, service *Service) {
 	protectedUserRoutes.DELETE("/rem-stop", service.RemoveStop)
 	protectedUserRoutes.DELETE("/del-msg", service.DeleteMsg)
 
+	protectedAdminRoutes.POST("/create-admin", service.CreateAdmin)
+	protectedAdminRoutes.DELETE("/del-admin", service.DeleteAdmin)
 	protectedAdminRoutes.POST("/create-bus", service.CreateBus)
 	protectedAdminRoutes.DELETE("/del-bus", service.DeleteBus)
 	protectedAdminRoutes.POST("/create-ride", service.CreateRide)

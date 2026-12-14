@@ -26,6 +26,22 @@ definitions:
     - rideid
     - stopid
     type: object
+  schemas.CreateAdmin:
+    properties:
+      email:
+        type: string
+      fullname:
+        type: string
+      password:
+        type: string
+      username:
+        type: string
+    required:
+    - email
+    - fullname
+    - password
+    - username
+    type: object
   schemas.CreateBus:
     properties:
       capacity:
@@ -72,6 +88,13 @@ definitions:
     - long
     - name
     type: object
+  schemas.DeleteAdmin:
+    properties:
+      userid:
+        type: string
+    required:
+    - userid
+    type: object
   schemas.DeleteBus:
     properties:
       busid:
@@ -116,6 +139,23 @@ definitions:
     - long
     - name
     - stopid
+    type: object
+  schemas.ForgotPassword:
+    properties:
+      email:
+        type: string
+    required:
+    - email
+    type: object
+  schemas.ResetPassword:
+    properties:
+      password:
+        type: string
+      reset_token:
+        type: string
+    required:
+    - password
+    - reset_token
     type: object
   schemas.SetNotificationRide:
     properties:
@@ -164,6 +204,16 @@ definitions:
     required:
     - stopid
     type: object
+  schemas.VerifyResetOTP:
+    properties:
+      email:
+        type: string
+      otp:
+        type: string
+    required:
+    - email
+    - otp
+    type: object
   schemas.VerifyUser:
     properties:
       password:
@@ -197,6 +247,62 @@ paths:
       summary: API root
       tags:
       - Meta
+  /api/admin/create-admin:
+    post:
+      consumes:
+      - application/json
+      description: Creates a new user with the admin flag set. Password must be at
+        least 8 characters.
+      parameters:
+      - description: New admin details
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/schemas.CreateAdmin'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Success
+          schema:
+            additionalProperties: true
+            type: object
+        "400":
+          description: Error
+          schema:
+            additionalProperties: true
+            type: object
+        "401":
+          description: Error
+          schema:
+            additionalProperties: true
+            type: object
+        "403":
+          description: Error
+          schema:
+            additionalProperties: true
+            type: object
+        "409":
+          description: Error
+          schema:
+            additionalProperties: true
+            type: object
+        "422":
+          description: Error
+          schema:
+            additionalProperties: true
+            type: object
+        "500":
+          description: Error
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Create an admin account (admin only)
+      tags:
+      - Admin · Accounts
   /api/admin/create-bus:
     post:
       consumes:
@@ -389,6 +495,62 @@ paths:
       - BearerAuth: []
       tags:
       - Admin · Stops & Routes
+  /api/admin/del-admin:
+    delete:
+      consumes:
+      - application/json
+      description: Deletes the admin with the given user ID. You cannot delete your
+        own account, a non-admin user, or the last remaining admin.
+      parameters:
+      - description: Admin user ID to delete
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/schemas.DeleteAdmin'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Success
+          schema:
+            additionalProperties: true
+            type: object
+        "400":
+          description: Error
+          schema:
+            additionalProperties: true
+            type: object
+        "401":
+          description: Error
+          schema:
+            additionalProperties: true
+            type: object
+        "403":
+          description: Error
+          schema:
+            additionalProperties: true
+            type: object
+        "404":
+          description: Error
+          schema:
+            additionalProperties: true
+            type: object
+        "422":
+          description: Error
+          schema:
+            additionalProperties: true
+            type: object
+        "500":
+          description: Error
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Delete an admin account (admin only)
+      tags:
+      - Admin · Accounts
   /api/admin/del-bus:
     delete:
       consumes:
@@ -1331,6 +1493,52 @@ paths:
       - BearerAuth: []
       tags:
       - Saved
+  /forgot-password:
+    post:
+      consumes:
+      - application/json
+      description: Emails a 6-digit one-time code to the account's email address.
+        Always returns the same message whether or not an account exists, to avoid
+        account enumeration. Codes expire after 10 minutes; only the newest code is
+        valid.
+      parameters:
+      - description: Email (or username) of the account
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/schemas.ForgotPassword'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Success
+          schema:
+            additionalProperties: true
+            type: object
+        "400":
+          description: Error
+          schema:
+            additionalProperties: true
+            type: object
+        "422":
+          description: Error
+          schema:
+            additionalProperties: true
+            type: object
+        "429":
+          description: Error
+          schema:
+            additionalProperties: true
+            type: object
+        "500":
+          description: Error
+          schema:
+            additionalProperties: true
+            type: object
+      summary: Request a password reset code (forgot password step 1)
+      tags:
+      - Auth
   /health:
     get:
       description: Returns ok when the API is serving requests.
@@ -1387,6 +1595,45 @@ paths:
             type: object
       tags:
       - Auth
+  /reset-password:
+    post:
+      consumes:
+      - application/json
+      description: Consumes the single-use reset token from /verify-reset-otp and
+        sets the account's new password (minimum 8 characters).
+      parameters:
+      - description: Reset token and new password
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/schemas.ResetPassword'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Success
+          schema:
+            additionalProperties: true
+            type: object
+        "400":
+          description: Error
+          schema:
+            additionalProperties: true
+            type: object
+        "422":
+          description: Error
+          schema:
+            additionalProperties: true
+            type: object
+        "500":
+          description: Error
+          schema:
+            additionalProperties: true
+            type: object
+      summary: Set a new password with a reset token (forgot password step 3)
+      tags:
+      - Auth
   /signup:
     post:
       consumes:
@@ -1422,6 +1669,46 @@ paths:
           schema:
             additionalProperties: true
             type: object
+      tags:
+      - Auth
+  /verify-reset-otp:
+    post:
+      consumes:
+      - application/json
+      description: Exchanges a valid, unexpired code for a short-lived single-use
+        reset token. Wrong codes count toward a 5-attempt limit, after which the code
+        is invalidated.
+      parameters:
+      - description: Email and the 6-digit code
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/schemas.VerifyResetOTP'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Returns reset_token
+          schema:
+            additionalProperties: true
+            type: object
+        "400":
+          description: Error
+          schema:
+            additionalProperties: true
+            type: object
+        "422":
+          description: Error
+          schema:
+            additionalProperties: true
+            type: object
+        "500":
+          description: Error
+          schema:
+            additionalProperties: true
+            type: object
+      summary: Verify a password reset code (forgot password step 2)
       tags:
       - Auth
 schemes:

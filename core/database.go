@@ -1,9 +1,12 @@
 package core
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"log"
 	"net/http"
+	"os"
 	"sort"
 	"strings"
 
@@ -17,6 +20,14 @@ type DB interface {
 	VerifyUser(user *model.User, username string) error
 	FetchUser(uid string, user *model.User) error
 	FetchInbox(uid string, user *model.User) error
+	DeleteUser(uid string) error
+	CountAdmins() (int64, error)
+	UpdateUserPassword(uid, hashedPassword string) error
+
+	CreatePasswordResetOTP(otp *model.PasswordResetOTP) error
+	FetchLatestPasswordResetOTP(uid string, otp *model.PasswordResetOTP) error
+	FetchPasswordResetOTPByID(id string, otp *model.PasswordResetOTP) error
+	UpdatePasswordResetOTP(id string, updates map[string]any) error
 
 	AddStop(stop *model.Stop) error
 	EditStop(sid, name string, long, lat float64) error
@@ -592,6 +603,87 @@ func (db *GormDB) ViewRouteUsers(rid string) ([]string, error) {
 		return nil, serverErr("fetch route users", err)
 	}
 	return ids, nil
+}
+
+func (db *GormDB) DeleteUser(uid string) error {
+	res := db.DB.Delete(&model.User{GormModel: model.GormModel{ID: uid}})
+	if res.Error != nil {
+		return serverErr("delete user", res.Error)
+	}
+	if res.RowsAffected == 0 {
+		return &CustomError{Code: http.StatusNotFound, Message: "User not found."}
+	}
+	return nil
+}
+
+func (db *GormDB) CountAdmins() (int64, error) {
+	var n int64
+	if err := db.DB.Model(&model.User{}).Where("admin = ?", true).Count(&n).Error; err != nil {
+		return 0, serverErr("count admins", err)
+	}
+	return n, nil
+}
+
+func (db *GormDB) UpdateUserPassword(uid, hashedPassword string) error {
+	res := db.DB.Model(&model.User{}).Where("id = ?", uid).Update("password", hashedPassword)
+	if res.Error != nil {
+		return serverErr("update user password", res.Error)
+	}
+	if res.RowsAffected == 0 {
+		return &CustomError{Code: http.StatusNotFound, Message: "User not found."}
+	}
+	return nil
+}
+
+// HashOTP hashes a reset code for storage/comparison. The JWT secret from
+// the environment acts as a pepper when it is set.
+func HashOTP(code string) string {
+	sum := sha256.Sum256([]byte(os.Getenv("JWTSecret") + ":" + code))
+	return hex.EncodeToString(sum[:])
+}
+
+func (db *GormDB) CreatePasswordResetOTP(otp *model.PasswordResetOTP) error {
+	// A newly requested code supersedes any previous ones for this user.
+	if err := db.DB.Transaction(func(tx *gorm.DB) error {
+		if err := tx.Where("userid = ?", otp.UserID).Delete(&model.PasswordResetOTP{}).Error; err != nil {
+			return err
+		}
+		return tx.Create(otp).Error
+	}); err != nil {
+		return serverErr("create password reset otp", err)
+	}
+	return nil
+}
+
+func (db *GormDB) FetchLatestPasswordResetOTP(uid string, otp *model.PasswordResetOTP) error {
+	if err := db.DB.Where("userid = ?", uid).Order("created_at DESC").First(otp).Error; err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return &CustomError{Code: http.StatusNotFound, Message: "No reset code requested for this user."}
+		}
+		return serverErr("fetch password reset otp", err)
+	}
+	return nil
+}
+
+func (db *GormDB) FetchPasswordResetOTPByID(id string, otp *model.PasswordResetOTP) error {
+	if err := db.DB.Where("id = ?", id).First(otp).Error; err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return &CustomError{Code: http.StatusNotFound, Message: "Reset code not found."}
+		}
+		return serverErr("fetch password reset otp", err)
+	}
+	return nil
+}
+
+func (db *GormDB) UpdatePasswordResetOTP(id string, updates map[string]any) error {
+	res := db.DB.Model(&model.PasswordResetOTP{}).Where("id = ?", id).Updates(updates)
+	if res.Error != nil {
+		return serverErr("update password reset otp", res.Error)
+	}
+	if res.RowsAffected == 0 {
+		return &CustomError{Code: http.StatusNotFound, Message: "Reset code not found."}
+	}
+	return nil
 }
 
 func (db *GormDB) AddBus(bus *model.Bus) error {

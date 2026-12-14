@@ -37,17 +37,39 @@ export default function App() {
 }
 
 function AuthPage({ onToken }: { onToken: (t: string) => void }) {
-  const [mode, setMode] = useState<'login' | 'signup'>('login');
+  const [mode, setMode] = useState<'login' | 'signup' | 'forgot'>('login');
   const [fullname, setFullname] = useState('');
   const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+  // Forgot-password steps: 0 = enter email, 1 = enter code + new password.
+  const [forgotStep, setForgotStep] = useState(0);
+  const [otp, setOtp] = useState('');
+  const [newPassword, setNewPassword] = useState('');
 
   const submit = async (ev: React.FormEvent) => {
     ev.preventDefault();
     setError('');
+    setNotice('');
     try {
+      if (mode === 'forgot') {
+        if (forgotStep === 0) {
+          const res = await api.forgotPassword(email.trim());
+          setNotice(res.msg);
+          setForgotStep(1);
+        } else {
+          const { reset_token } = await api.verifyResetOtp(email.trim(), otp.trim());
+          await api.resetPassword(reset_token, newPassword);
+          setMode('login');
+          setForgotStep(0);
+          setOtp('');
+          setNewPassword('');
+          setNotice('Password changed successfully. Please log in with your new password.');
+        }
+        return;
+      }
       const res =
         mode === 'login'
           ? await api.login(username, password)
@@ -64,42 +86,122 @@ function AuthPage({ onToken }: { onToken: (t: string) => void }) {
         <h2 style={{ marginTop: 0 }}>🚌 BMS</h2>
         <p className="muted">Bus Management System — find your ride, track it live.</p>
         {error && <div className="error">{error}</div>}
-        {mode === 'signup' && (
+        {notice && <div className="ok">{notice}</div>}
+
+        {mode === 'forgot' ? (
           <>
+            {forgotStep === 0 ? (
+              <div className="field">
+                <label>Account email</label>
+                <input
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="you@example.com"
+                  required
+                />
+              </div>
+            ) : (
+              <>
+                <p className="muted">
+                  Enter the 6-digit code sent to <strong>{email}</strong> and choose a new password
+                  (at least 8 characters).
+                </p>
+                <div className="field">
+                  <label>Reset code</label>
+                  <input
+                    value={otp}
+                    onChange={(e) => setOtp(e.target.value)}
+                    placeholder="123456"
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    required
+                  />
+                </div>
+                <div className="field">
+                  <label>New password</label>
+                  <input
+                    type="password"
+                    value={newPassword}
+                    onChange={(e) => setNewPassword(e.target.value)}
+                    required
+                  />
+                </div>
+              </>
+            )}
+            <button type="submit" style={{ width: '100%' }}>
+              {forgotStep === 0 ? 'Send reset code' : 'Reset password'}
+            </button>
+            <div className="row">
+              <button
+                type="button"
+                className="secondary"
+                onClick={() => {
+                  setMode('login');
+                  setForgotStep(0);
+                  setError('');
+                  setNotice('');
+                }}
+              >
+                Back to log in
+              </button>
+            </div>
+          </>
+        ) : (
+          <>
+            {mode === 'signup' && (
+              <>
+                <div className="field">
+                  <label>Full name</label>
+                  <input value={fullname} onChange={(e) => setFullname(e.target.value)} required />
+                </div>
+                <div className="field">
+                  <label>Email</label>
+                  <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+                </div>
+              </>
+            )}
             <div className="field">
-              <label>Full name</label>
-              <input value={fullname} onChange={(e) => setFullname(e.target.value)} required />
+              <label>Username{mode === 'login' ? ' or email' : ''}</label>
+              <input value={username} onChange={(e) => setUsername(e.target.value)} required />
             </div>
             <div className="field">
-              <label>Email</label>
-              <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+              <label>Password</label>
+              <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required />
+            </div>
+            <button type="submit" style={{ width: '100%' }}>
+              {mode === 'login' ? 'Log in' : 'Sign up'}
+            </button>
+            <div className="row">
+              <span className="muted">{mode === 'login' ? 'No account?' : 'Already registered?'}</span>
+              <button
+                type="button"
+                className="secondary"
+                onClick={() => {
+                  setMode(mode === 'login' ? 'signup' : 'login');
+                  setError('');
+                  setNotice('');
+                }}
+              >
+                {mode === 'login' ? 'Create account' : 'Log in'}
+              </button>
+              {mode === 'login' && (
+                <button
+                  type="button"
+                  className="secondary"
+                  onClick={() => {
+                    setMode('forgot');
+                    setForgotStep(0);
+                    setError('');
+                    setNotice('');
+                  }}
+                >
+                  Forgot password?
+                </button>
+              )}
             </div>
           </>
         )}
-        <div className="field">
-          <label>Username{mode === 'login' ? ' or email' : ''}</label>
-          <input value={username} onChange={(e) => setUsername(e.target.value)} required />
-        </div>
-        <div className="field">
-          <label>Password</label>
-          <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required />
-        </div>
-        <button type="submit" style={{ width: '100%' }}>
-          {mode === 'login' ? 'Log in' : 'Sign up'}
-        </button>
-        <div className="row">
-          <span className="muted">{mode === 'login' ? 'No account?' : 'Already registered?'}</span>
-          <button
-            type="button"
-            className="secondary"
-            onClick={() => {
-              setMode(mode === 'login' ? 'signup' : 'login');
-              setError('');
-            }}
-          >
-            {mode === 'login' ? 'Create account' : 'Log in'}
-          </button>
-        </div>
       </form>
     </div>
   );
@@ -721,6 +823,12 @@ function AdminPanel({
   const [rideBus, setRideBus] = useState('');
   const [rideRoute, setRideRoute] = useState('');
 
+  const [admName, setAdmName] = useState('');
+  const [admUsername, setAdmUsername] = useState('');
+  const [admEmail, setAdmEmail] = useState('');
+  const [admPassword, setAdmPassword] = useState('');
+  const [deleteAdminId, setDeleteAdminId] = useState('');
+
   const [updRide, setUpdRide] = useState('');
   const [updCap, setUpdCap] = useState('0');
   const [updLat, setUpdLat] = useState('6.45');
@@ -738,6 +846,56 @@ function AdminPanel({
   return (
     <div>
       <h2>Admin</h2>
+
+      <form
+        className="card"
+        onSubmit={(ev) => {
+          ev.preventDefault();
+          void done(
+            () => api.createAdmin(token, admName, admUsername, admEmail, admPassword),
+            'Admin created.',
+          );
+        }}
+      >
+        <h3>Create another admin</h3>
+        <div className="two-col">
+          <div className="field">
+            <label>Full name</label>
+            <input value={admName} onChange={(e) => setAdmName(e.target.value)} required />
+          </div>
+          <div className="field">
+            <label>Username</label>
+            <input value={admUsername} onChange={(e) => setAdmUsername(e.target.value)} required />
+          </div>
+          <div className="field">
+            <label>Email</label>
+            <input type="email" value={admEmail} onChange={(e) => setAdmEmail(e.target.value)} required />
+          </div>
+          <div className="field">
+            <label>Password (8+ characters)</label>
+            <input type="password" value={admPassword} onChange={(e) => setAdmPassword(e.target.value)} required />
+          </div>
+        </div>
+        <button type="submit">Create admin</button>
+      </form>
+
+      <form
+        className="card"
+        onSubmit={(ev) => {
+          ev.preventDefault();
+          void done(() => api.deleteAdmin(token, deleteAdminId), 'Admin deleted.');
+        }}
+      >
+        <h3>Delete an admin</h3>
+        <p className="muted">Enter the target admin's user ID. You cannot delete your own account or the last remaining admin.</p>
+        <div className="field">
+          <label>Admin user ID</label>
+          <input value={deleteAdminId} onChange={(e) => setDeleteAdminId(e.target.value)} required />
+        </div>
+        <button type="submit" className="danger">
+          Delete admin
+        </button>
+      </form>
 
       <form
         className="card"

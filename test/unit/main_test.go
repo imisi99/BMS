@@ -25,9 +25,25 @@ type Token struct {
 	Token string `json:"token"`
 }
 
+// captureMailer records password-reset emails instead of sending them.
+type captureMailer struct {
+	codes map[string]string
+	last  string
+}
+
+func (m *captureMailer) SendPasswordReset(email, code string) error {
+	if m.codes == nil {
+		m.codes = make(map[string]string)
+	}
+	m.codes[email] = code
+	m.last = code
+	return nil
+}
+
 type testEnv struct {
 	router     *gin.Engine
 	db         *core.GormDB
+	mailer     *captureMailer
 	adminID    string
 	adminToken string
 	userID     string
@@ -94,12 +110,15 @@ func setupEnv(t *testing.T) *testEnv {
 		&model.RouteStop{},
 		&model.Messages{},
 		&model.RideNotification{},
+		&model.PasswordResetOTP{},
 	); err != nil {
 		t.Fatal(err)
 	}
 
 	db := core.NewGormDB(gdb)
 	svc := handlers.NewService(db)
+	mailer := &captureMailer{codes: make(map[string]string)}
+	svc.Mailer = mailer
 
 	stop1 := &model.Stop{Name: "Stop1", Longitude: 3.10, Latitude: 6.10}
 	stop2 := &model.Stop{Name: "Stop2", Longitude: 3.20, Latitude: 6.20}
@@ -144,6 +163,7 @@ func setupEnv(t *testing.T) *testEnv {
 	return &testEnv{
 		router:     router,
 		db:         db,
+		mailer:     mailer,
 		adminID:    admin.ID,
 		adminToken: adminToken,
 		userID:     passenger.ID,

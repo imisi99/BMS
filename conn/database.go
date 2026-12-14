@@ -39,6 +39,7 @@ func Connect() (*gorm.DB, error) {
 		&model.RouteStop{},
 		&model.Messages{},
 		&model.RideNotification{},
+		&model.PasswordResetOTP{},
 		&model.UserStop{},
 		&model.UserRoute{},
 	); err != nil {

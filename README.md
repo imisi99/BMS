@@ -25,6 +25,7 @@ Environment variables:
 | `JWTSecret` | insecure dev fallback (warns) | JWT signing secret — set this in production |
 | `CORS_ORIGIN` | `*` | Allowed browser origin for the web app (`*` is fine while the API uses Bearer tokens, not cookies) |
 | `DISABLE_SWAGGER` | — | Set to any value to disable the Swagger UI/docs routes |
+| `SMTP_HOST` / `SMTP_PORT` / `SMTP_USERNAME` / `SMTP_PASSWORD` / `SMTP_FROM` | — / `587` / — / — / `no-reply@bms.local` | Outgoing mail for password-reset OTPs. Without `SMTP_HOST`, codes are printed to the server log (development only) |
 | `ADMIN_USERNAME` / `ADMIN_PASSWORD` / `ADMIN_EMAIL` / `ADMIN_FULLNAME` | — | Seeds an admin user on startup if one with that username/email doesn't exist (signup only creates regular users) |
 
 ## Basic flow
@@ -71,6 +72,11 @@ go run github.com/swaggo/swag/cmd/swag@latest init -g main.go
 
 Public: `POST /signup`, `POST /login`, `GET /health`.
 
+Forgot password (email OTP flow): `POST /forgot-password` (emails a 6-digit
+code, 10-minute expiry, 5 attempts, 60s resend cooldown) → `POST /verify-reset-otp`
+(exchanges the code for a short-lived single-use `reset_token`) →
+`POST /reset-password` (sets the new password, min. 8 characters, consumes the token).
+
 User (`Authorization: Bearer <token>` required):
 
 - `GET /api/user/catalog/stops|routes|rides|buses`, `GET /api/user/catalog/route?route_id=`
@@ -81,7 +87,10 @@ User (`Authorization: Bearer <token>` required):
 
 Admin (admin token required): `POST|PUT|DELETE` under `/api/admin/` for
 `create-stop`/`update-stop`/`del-stop`, `create-route`/`update-route`/`del-route`,
-`create-bus`/`del-bus`, `create-ride`/`update-ride`.
+`create-bus`/`del-bus`, `create-ride`/`update-ride`, and admin account management:
+`POST create-admin` (new admin; rejects duplicate username/email and short
+passwords) and `DELETE del-admin` (`{userid}`; cannot delete yourself, a
+non-admin, or the last remaining admin).
 
 ## Clients (same repo)
 
