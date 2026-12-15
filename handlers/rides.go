@@ -94,6 +94,7 @@ func (s *Service) CreateRide(ctx *gin.Context) {
 		return
 	}
 
+	s.invalidateCache()
 	ctx.JSON(http.StatusCreated, gin.H{"msg": "Ride created successfully.", "id": ride.ID})
 }
 
@@ -127,6 +128,8 @@ func (s *Service) UpdateRide(ctx *gin.Context) {
 		return
 	}
 
+	s.invalidateCache()
+
 	if s.Notification != nil {
 		s.Notification.CheckRide(payload.RideID)
 	}
@@ -158,13 +161,23 @@ func (s *Service) GetRide(ctx *gin.Context) {
 		return
 	}
 
+	key := "ride:" + rideID
+	var cached schemas.ViewRide
+	if s.cachedJSON(key, &cached) {
+		ctx.JSON(http.StatusOK, gin.H{"ride": cached})
+		return
+	}
+
 	var ride model.Ride
 	if err := s.DB.GetRide(rideID, &ride); err != nil {
 		respondError(ctx, err)
 		return
 	}
 
-	ctx.JSON(http.StatusOK, gin.H{"ride": viewRide(&ride)})
+	view := viewRide(&ride)
+	s.cacheJSON(key, view, rideTTL)
+
+	ctx.JSON(http.StatusOK, gin.H{"ride": view})
 }
 
 // Find rides running on a route
@@ -190,16 +203,24 @@ func (s *Service) FindRideByRoute(ctx *gin.Context) {
 		return
 	}
 
+	key := "find:route:" + routeID
+	var response []schemas.FindRidesRespsonse
+	if s.cachedJSON(key, &response) {
+		ctx.JSON(http.StatusOK, gin.H{"rides": response})
+		return
+	}
+
 	var rides []model.Ride
 	if err := s.DB.FindRideByRoute(routeID, &rides); err != nil {
 		respondError(ctx, err)
 		return
 	}
 
-	response := make([]schemas.FindRidesRespsonse, 0, len(rides))
+	response = make([]schemas.FindRidesRespsonse, 0, len(rides))
 	for i := range rides {
 		response = append(response, findRideResponse(&rides[i]))
 	}
+	s.cacheJSON(key, response, rideListTTL)
 
 	ctx.JSON(http.StatusOK, gin.H{"rides": response})
 }
@@ -229,16 +250,24 @@ func (s *Service) FindRideByStops(ctx *gin.Context) {
 		return
 	}
 
+	key := "find:stops:" + start + ":" + stop
+	var response []schemas.FindRidesRespsonse
+	if s.cachedJSON(key, &response) {
+		ctx.JSON(http.StatusOK, gin.H{"rides": response})
+		return
+	}
+
 	var rides []model.Ride
 	if err := s.DB.FindRideByStops(start, stop, &rides); err != nil {
 		respondError(ctx, err)
 		return
 	}
 
-	response := make([]schemas.FindRidesRespsonse, 0, len(rides))
+	response = make([]schemas.FindRidesRespsonse, 0, len(rides))
 	for i := range rides {
 		response = append(response, findRideResponse(&rides[i]))
 	}
+	s.cacheJSON(key, response, rideListTTL)
 
 	ctx.JSON(http.StatusOK, gin.H{"rides": response})
 }
@@ -260,16 +289,23 @@ func (s *Service) ListRides(ctx *gin.Context) {
 		return
 	}
 
+	var response []schemas.FindRidesRespsonse
+	if s.cachedJSON("catalog:rides", &response) {
+		ctx.JSON(http.StatusOK, gin.H{"rides": response})
+		return
+	}
+
 	var rides []model.Ride
 	if err := s.DB.GetAllRides(&rides); err != nil {
 		respondError(ctx, err)
 		return
 	}
 
-	response := make([]schemas.FindRidesRespsonse, 0, len(rides))
+	response = make([]schemas.FindRidesRespsonse, 0, len(rides))
 	for i := range rides {
 		response = append(response, findRideResponse(&rides[i]))
 	}
+	s.cacheJSON("catalog:rides", response, rideListTTL)
 
 	ctx.JSON(http.StatusOK, gin.H{"rides": response})
 }

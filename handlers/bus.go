@@ -44,6 +44,7 @@ func (s *Service) CreateBus(ctx *gin.Context) {
 		return
 	}
 
+	s.invalidateCache()
 	ctx.JSON(http.StatusCreated, gin.H{"msg": "Bus created successfully.", "id": bus.ID})
 }
 
@@ -64,16 +65,23 @@ func (s *Service) ListBuses(ctx *gin.Context) {
 		return
 	}
 
+	var response []schemas.BusView
+	if s.cachedJSON("catalog:buses", &response) {
+		ctx.JSON(http.StatusOK, gin.H{"buses": response})
+		return
+	}
+
 	var buses []model.Bus
 	if err := s.DB.GetAllBuses(&buses); err != nil {
 		respondError(ctx, err)
 		return
 	}
 
-	response := make([]schemas.BusView, 0, len(buses))
+	response = make([]schemas.BusView, 0, len(buses))
 	for _, bus := range buses {
 		response = append(response, schemas.BusView{ID: bus.ID, Capacity: bus.Capacity, License: bus.License})
 	}
+	s.cacheJSON("catalog:buses", response, catalogTTL)
 
 	ctx.JSON(http.StatusOK, gin.H{"buses": response})
 }
@@ -106,5 +114,6 @@ func (s *Service) DeleteBus(ctx *gin.Context) {
 		return
 	}
 
+	s.invalidateCache()
 	ctx.JSON(http.StatusOK, gin.H{"msg": "Bus deleted successfully."})
 }

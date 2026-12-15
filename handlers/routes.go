@@ -76,6 +76,7 @@ func (s *Service) CreateStop(ctx *gin.Context) {
 		return
 	}
 
+	s.invalidateCache()
 	ctx.JSON(http.StatusCreated, gin.H{"msg": "Stop Created successfully.", "stop": stop})
 }
 
@@ -109,6 +110,8 @@ func (s *Service) EditStop(ctx *gin.Context) {
 		respondError(ctx, err)
 		return
 	}
+
+	s.invalidateCache()
 
 	// Alert users who saved this stop.
 	if s.Notification != nil {
@@ -148,6 +151,7 @@ func (s *Service) DeleteStop(ctx *gin.Context) {
 		return
 	}
 
+	s.invalidateCache()
 	ctx.JSON(http.StatusOK, gin.H{"msg": "Stop Deleted successfully."})
 }
 
@@ -190,6 +194,7 @@ func (s *Service) CreateRoute(ctx *gin.Context) {
 		return
 	}
 
+	s.invalidateCache()
 	ctx.JSON(http.StatusCreated, gin.H{"msg": "Route Created successfully.", "id": route.ID})
 }
 
@@ -229,6 +234,8 @@ func (s *Service) EditRoute(ctx *gin.Context) {
 		return
 	}
 
+	s.invalidateCache()
+
 	// Alert users who saved this route.
 	if s.Notification != nil {
 		if users, err := s.DB.ViewRouteUsers(payload.RouteID); err == nil {
@@ -267,6 +274,7 @@ func (s *Service) DeleteRoute(ctx *gin.Context) {
 		return
 	}
 
+	s.invalidateCache()
 	ctx.JSON(http.StatusOK, gin.H{"msg": "Route Deleted successfully."})
 }
 
@@ -287,16 +295,23 @@ func (s *Service) ListStops(ctx *gin.Context) {
 		return
 	}
 
+	var response []schemas.ViewStop
+	if s.cachedJSON("catalog:stops", &response) {
+		ctx.JSON(http.StatusOK, gin.H{"stops": response})
+		return
+	}
+
 	var stops []model.Stop
 	if err := s.DB.GetAllStops(&stops); err != nil {
 		respondError(ctx, err)
 		return
 	}
 
-	response := make([]schemas.ViewStop, 0, len(stops))
+	response = make([]schemas.ViewStop, 0, len(stops))
 	for i := range stops {
 		response = append(response, viewStop(&stops[i]))
 	}
+	s.cacheJSON("catalog:stops", response, catalogTTL)
 
 	ctx.JSON(http.StatusOK, gin.H{"stops": response})
 }
@@ -318,16 +333,23 @@ func (s *Service) ListRoutes(ctx *gin.Context) {
 		return
 	}
 
+	var response []schemas.ViewRoute
+	if s.cachedJSON("catalog:routes", &response) {
+		ctx.JSON(http.StatusOK, gin.H{"routes": response})
+		return
+	}
+
 	var routes []model.Route
 	if err := s.DB.GetAllRoutes(&routes); err != nil {
 		respondError(ctx, err)
 		return
 	}
 
-	response := make([]schemas.ViewRoute, 0, len(routes))
+	response = make([]schemas.ViewRoute, 0, len(routes))
 	for i := range routes {
 		response = append(response, viewRoute(&routes[i]))
 	}
+	s.cacheJSON("catalog:routes", response, catalogTTL)
 
 	ctx.JSON(http.StatusOK, gin.H{"routes": response})
 }
@@ -357,11 +379,21 @@ func (s *Service) GetRouteDetails(ctx *gin.Context) {
 		return
 	}
 
+	key := "catalog:route:" + routeID
+	var cached schemas.ViewRoute
+	if s.cachedJSON(key, &cached) {
+		ctx.JSON(http.StatusOK, gin.H{"route": cached})
+		return
+	}
+
 	var route model.Route
 	if err := s.DB.FetchRoute(routeID, &route); err != nil {
 		respondError(ctx, err)
 		return
 	}
 
-	ctx.JSON(http.StatusOK, gin.H{"route": viewRoute(&route)})
+	view := viewRoute(&route)
+	s.cacheJSON(key, view, catalogTTL)
+
+	ctx.JSON(http.StatusOK, gin.H{"route": view})
 }

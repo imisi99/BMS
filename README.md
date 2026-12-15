@@ -26,7 +26,22 @@ Environment variables:
 | `CORS_ORIGIN` | `*` | Allowed browser origin for the web app (`*` is fine while the API uses Bearer tokens, not cookies) |
 | `DISABLE_SWAGGER` | — | Set to any value to disable the Swagger UI/docs routes |
 | `SMTP_HOST` / `SMTP_PORT` / `SMTP_USERNAME` / `SMTP_PASSWORD` / `SMTP_FROM` | — / `587` / — / — / `no-reply@bms.local` | Outgoing mail for password-reset OTPs. Without `SMTP_HOST`, codes are printed to the server log (development only) |
+| `REDIS_ADDR` / `REDIS_PASSWORD` / `REDIS_DB` | — / — / `0` | Redis for response caching (e.g. `localhost:6379`). When unset or unreachable the API falls back to an in-memory cache |
 | `ADMIN_USERNAME` / `ADMIN_PASSWORD` / `ADMIN_EMAIL` / `ADMIN_FULLNAME` | — | Seeds an admin user on startup if one with that username/email doesn't exist (signup only creates regular users) |
+
+## Caching (Redis)
+
+Read-heavy responses are cached: the catalogue (`catalog/stops|routes|buses`,
+single route details), ride lists/search results, and single-ride views
+(TTLs 5m / 30s / 10s respectively). Every admin mutation to stops, routes,
+buses or rides invalidates the affected keys immediately, so reads never
+serve stale data after a write — the TTLs are just a safety net. Cache
+failures never fail a request; they fall back to the database.
+
+With `REDIS_ADDR` set (e.g. `REDIS_ADDR=localhost:6379`, or
+`docker run -p 6379:6379 redis`), go-redis backs the cache and it is shared
+across app instances. Without Redis, an equivalent in-memory cache is used
+(per-process, lost on restart) — that is also what the test suite runs on.
 
 ## Basic flow
 

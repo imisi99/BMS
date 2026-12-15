@@ -36,10 +36,11 @@ type Service struct {
 	DB           core.DB
 	Notification core.Notification
 	Mailer       core.Mailer
+	Cache        core.Cache
 }
 
 func NewService(db core.DB) *Service {
-	return &Service{DB: db, Notification: &core.Notify{DB: db}, Mailer: core.NewMailerFromEnv()}
+	return &Service{DB: db, Notification: &core.Notify{DB: db}, Mailer: core.NewMailerFromEnv(), Cache: core.NewCacheFromEnv()}
 }
 
 // @Summary API root
