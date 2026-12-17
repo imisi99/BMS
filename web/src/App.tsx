@@ -589,7 +589,12 @@ function RideDetail({
   }, [token, rideId]);
 
   const mapStops =
-    route?.stops.map((s) => ({ lat: s.latitude, lng: s.longitude, label: `${s.position}. ${s.name}` })) ?? [];
+    route?.stops.map((s) => ({
+      lat: s.latitude,
+      lng: s.longitude,
+      label: `${s.position}. ${s.name}`,
+      isNext: ride?.next_stop_id === s.stop_id,
+    })) ?? [];
 
   return (
     <div>
@@ -620,6 +625,7 @@ function RideDetail({
                 ? { lat: ride.latitude, lng: ride.longitude }
                 : null
             }
+            busLabel={`${ride.route_name || 'Bus'} • Next: ${ride.next_stop || '—'} • ${ride.available} seats free`}
           />
 
           <form

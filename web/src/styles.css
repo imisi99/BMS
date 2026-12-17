@@ -51,4 +51,24 @@ label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 4px; c
 .auth-wrap { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 16px; }
 .auth-card { width: 100%; max-width: 400px; }
 .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+/* Map widgets */
+.map-follow-btn {
+  position: absolute; top: 12px; right: 12px; z-index: 1000;
+  background: #fff; color: #111827; border: 1px solid #d1d5db;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+}
+.bus-div-icon { background: transparent; border: none; }
+.bus-marker {
+  position: relative; width: 40px; height: 40px; display: grid; place-items: center;
+}
+.bus-marker .bus-pulse {
+  position: absolute; inset: 4px; border-radius: 50%;
+  background: rgba(37, 99, 235, 0.3); animation: busPulse 1.8s ease-out infinite;
+}
+.bus-marker .bus-icon { display: block; transition: transform 0.6s ease; filter: drop-shadow(0 2px 3px rgba(0,0,0,0.35)); }
+@keyframes busPulse {
+  0% { transform: scale(0.55); opacity: 0.9; }
+  100% { transform: scale(1.45); opacity: 0; }
+}
 @media (max-width: 640px) { .two-col { grid-template-columns: 1fr; } }

@@ -10,7 +10,8 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { api, type InboxMessage, type RideView, type RouteView, type SavedRoute, type SavedStop, type StopView } from './src/api';
+import { api, type InboxMessage, type RideView, type RouteStopView, type RouteView, type SavedRoute, type SavedStop, type StopView } from './src/api';
+import RideMap from './src/RideMap';
 
 const TOKEN_KEY = 'bms_token';
 type Tab = 'catalog' | 'search' | 'saved' | 'inbox';
@@ -524,7 +525,7 @@ function RideDetail({
   act: ActFn;
 }) {
   const [ride, setRide] = useState<RideView | null>(null);
-  const [routeStops, setRouteStops] = useState<{ stop_id: string; name: string; position: number }[]>([]);
+  const [routeStops, setRouteStops] = useState<RouteStopView[]>([]);
   const [notifyStopId, setNotifyStopId] = useState('');
   const [notifyCount, setNotifyCount] = useState(1);
 
@@ -570,6 +571,13 @@ function RideDetail({
             </Text>
             <Text style={styles.muted}>Route: {routeStops.map((s) => s.name).join(' → ')}</Text>
           </View>
+
+          <RideMap
+            stops={routeStops}
+            ride={ride}
+            selectedStopId={notifyStopId}
+            onSelectStop={setNotifyStopId}
+          />
 
           <View style={styles.card}>
             <Text style={styles.cardTitle}>🔔 Alert me before my stop</Text>
